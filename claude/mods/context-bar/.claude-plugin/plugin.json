@@ -1,0 +1,6 @@
+{
+  "name": "context-bar",
+  "version": "0.1.0",
+  "description": "A labeled context-window bar above the prompt, its categories ordered by size; /context-bar toggles it.",
+  "types": "./types/index.d.ts"
+}

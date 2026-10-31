@@ -1,0 +1,4 @@
+interface:
+  display_name: "Debug"
+  short_description: "Find and fix the root cause of an active failure"
+  default_prompt: "Use $debug to gather evidence, prove the root cause, apply the smallest fix, and check the failing behavior again."

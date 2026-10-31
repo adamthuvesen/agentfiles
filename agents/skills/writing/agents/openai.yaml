@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing"
+  short_description: "Clear prose and deliberate naming for shipped text"
+  default_prompt: "Use $writing for the prose deliverable or deliberate wording and naming work in this task. Keep it accurate, concrete, concise, and human."

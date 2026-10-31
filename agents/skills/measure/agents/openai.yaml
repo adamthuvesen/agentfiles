@@ -1,0 +1,4 @@
+interface:
+  display_name: "Measure"
+  short_description: "Vet a measured number before reporting or acting on it"
+  default_prompt: "Use $measure to vet this number: name what limits it, check it reproduces, and give a verdict."

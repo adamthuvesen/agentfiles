@@ -1,0 +1,4 @@
+interface:
+  display_name: "Why"
+  short_description: "Find the recorded rationale behind code or a decision"
+  default_prompt: "Use $why to find out why this code is the way it is, with every claim cited or labeled by confidence."
