@@ -38,7 +38,7 @@ Install the skills for every supported agent with the [skills CLI](https://githu
 npx skills add adamthuvesen/agentfiles -g
 ```
 
-Use the instructions and subagents as a starting point, not as a drop-in. `agents/AGENTS.md` is written for me: it names me, my stack, and my merge habits. Copy it to `~/.claude/AGENTS.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or your tool's global instructions file, and then edit it.
+Use the instructions and subagents as a starting point, not as a drop-in. `agents/AGENTS.md` is written for me: it names me, my stack, and my merge habits. Copy it to `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or your tool's global instructions file, and then edit it.
 
 Copy `agents/agents/*.md` to `~/.claude/agents/` to use the subagents in Claude Code. Each one carries only `name` and `description` frontmatter, so it uses your default model.
 
