@@ -56,7 +56,8 @@ const TICK_FILL = '#9CA3AF'
 
 export type LegendGroup = { name: string; color: string; tokens: number; growth: number; members: string[] }
 
-let isRefreshing = false
+let inFlightRefresh: Promise<void> | null = null
+let queuedRefresh: Promise<void> | null = null
 
 function colorFor(name: string): string {
   return CATEGORY_COLORS.find(([pattern]) => pattern.test(name))?.[1] ?? OTHER_COLOR
@@ -84,29 +85,36 @@ function formatGrowth(tokens: number): string {
   return tokens >= MIN_GROWTH ? `+${formatTokens(tokens)}` : ''
 }
 
-async function refresh($: EngineInterface): Promise<void> {
-  if (isRefreshing) return
-  isRefreshing = true
-  try {
-    // `summary` estimates locally; `full` would send a token-count request per tool and memory file.
-    const breakdown = (await $.session.usage({ breakdown: 'summary' })).context.breakdown
-    if (!breakdown) return
-    const sumOf = (kind: string) => breakdown.categories.filter(category => category.kind === kind).reduce((sum, category) => sum + category.tokens, 0)
-    const next: ContextBarSnapshot = {
-      used: breakdown.categories
-        .filter(category => category.kind === 'used' && category.tokens > 0)
-        .map(({ name, tokens }) => ({ name, tokens }))
-        .sort((a, b) => b.tokens - a.tokens),
-      free: sumOf('free'),
-      buffer: sumOf('buffer'),
-      window: breakdown.rawMaxTokens,
-      total: breakdown.totalTokens,
-      autoCompactAt: breakdown.isAutoCompactEnabled ? (breakdown.autoCompactThreshold ?? null) : null,
-    }
-    await update($, snapshot, () => next)
-  } finally {
-    isRefreshing = false
+// A refresh asked for during one in flight runs once after it, since the in-flight read may predate the change.
+function refresh($: EngineInterface): Promise<void> {
+  if (inFlightRefresh === null) {
+    inFlightRefresh = readSnapshot($).finally(() => { inFlightRefresh = null })
+    return inFlightRefresh
   }
+  queuedRefresh ??= inFlightRefresh.catch(() => {}).then(() => {
+    queuedRefresh = null
+    return refresh($)
+  })
+  return queuedRefresh
+}
+
+async function readSnapshot($: EngineInterface): Promise<void> {
+  // `summary` estimates locally; `full` would send a token-count request per tool and memory file.
+  const breakdown = (await $.session.usage({ breakdown: 'summary' })).context.breakdown
+  if (!breakdown) return
+  const sumOf = (kind: string) => breakdown.categories.filter(category => category.kind === kind).reduce((sum, category) => sum + category.tokens, 0)
+  const next: ContextBarSnapshot = {
+    used: breakdown.categories
+      .filter(category => category.kind === 'used' && category.tokens > 0)
+      .map(({ name, tokens }) => ({ name, tokens }))
+      .sort((a, b) => b.tokens - a.tokens),
+    free: sumOf('free'),
+    buffer: sumOf('buffer'),
+    window: breakdown.rawMaxTokens,
+    total: breakdown.totalTokens,
+    autoCompactAt: breakdown.isAutoCompactEnabled ? (breakdown.autoCompactThreshold ?? null) : null,
+  }
+  await update($, snapshot, () => next)
 }
 
 // Largest first; past `limit` entries, the tail folds into one `other` group, so the legend

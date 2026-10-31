@@ -7,7 +7,7 @@ const SPAWN_BASE = { prompt: 'p', provider: { plugin: 'engine', tier: 'core' }, 
 function stubEngine(on: On): MockClock {
   const clock = mock.clock(on, { now: 1_000_000 })
   let spawned = 0
-  on('agent.spawn', () => ({ model: 'opus', agentId: `agent-${++spawned}` }))
+  on('agent.spawn', (_engine, e) => ({ model: 'opus', agentId: e.resume?.agentId ?? `agent-${++spawned}` }))
   on('agent.list', () => ({ value: [] }))
   on('turn.complete', () => ({ text: '' }))
   on('turn.step', async function* (_engine, e) {
@@ -70,6 +70,20 @@ test('a background agent stays running after its tool call until its own turn en
   expect((await paneRows(pane)).rows[0]?.props).toMatchObject({ bold: true })
   await $.turn.complete({ ...COMPLETE, agentId, reason: 'error' })
   expect((await paneRows(pane)).rows[0]?.props).toMatchObject({ color: 'error' })
+})
+
+test('a resume reopens the agent\'s row and keeps its usage', async ($, on) => {
+  stubEngine(on)
+  const { agentId } = await spawn($, 'researcher', 'find the event', false)
+  await step($, agentId, 0)
+  await $.turn.complete({ ...COMPLETE, agentId, reason: 'answer' })
+  await $.agent.spawn({ ...SPAWN_BASE, tool_use_id: 'tu-resume', subagentType: 'researcher', description: 'follow up', background: false, resume: { agentId: agentId! } })
+  await step($, agentId, 0)
+
+  const { rows, footer } = await paneRows(await mountPane($))
+  expect(rows.map(row => row.text)).toEqual(['● researcher — find the event · 0s · 2 steps · 108k tok'])
+  expect(rows[0]?.props).toMatchObject({ bold: true })
+  expect(footer).toMatch(/^1 agents · 1 running · /)
 })
 
 test('ignores steps from loops the agent list does not name (engine forks)', async ($, on) => {

@@ -103,9 +103,15 @@ export const register: Register = on => {
   on('agent.spawn', async ($, e, next) => {
     const started = await next(e)
     if (started.agentId === undefined) return started
+    const agentId = started.agentId
     const startedAt = await $.clock.now()
-    const record = newRecord(started.agentId, e.subagentType, e.description, e.background, startedAt)
-    await update($, agents, list => [...list, record].slice(-MAX_RECORDS))
+    await update($, agents, list => {
+      // A resume (SendMessage) spawns under the existing id: reopen that row and keep its usage.
+      if (list.some(agent => agent.agentId === agentId)) {
+        return list.map(agent => (agent.agentId === agentId ? { ...agent, status: 'running', endedAt: undefined } : agent))
+      }
+      return [...list, newRecord(agentId, e.subagentType, e.description, e.background, startedAt)].slice(-MAX_RECORDS)
+    })
     return started
   })
 

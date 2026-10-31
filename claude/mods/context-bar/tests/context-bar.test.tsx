@@ -30,13 +30,16 @@ function categories(messages: number): ContextCategory[] {
 
 function stub(on: On, engineBand?: string) {
   const clock = mock.clock(on)
-  const context = { messages: 186_000 }
+  const context: { messages: number; gate?: Promise<void>; onRead?: () => void } = { messages: 186_000 }
   on('session.start', () => ({ cwd: '/repo' }))
   on('command.register', () => ({ value: { command: 'context-bar' } }))
   on('prompt.submit', (_engine, e) => ({ text: e.text }))
   on('turn.complete', () => ({ text: '' }))
-  on('session.usage', () => {
+  on('session.usage', async () => {
     const rows = categories(context.messages)
+    // A held read returns what it read before the hold, like a slow usage call.
+    context.onRead?.()
+    await context.gate
     const total = rows.filter(row => row.kind === 'used').reduce((sum, row) => sum + row.tokens, 0)
     return {
       value: {
@@ -202,6 +205,30 @@ test('a subagent turn does not count toward the main forecast', async ($, on) =>
 
   const view = await band($, 'terminal')
   expect(view.texts.some(text => text.includes('to compact'))).toBe(false)
+})
+
+test('a turn that ends during a refresh still refreshes after it', async ($, on) => {
+  const { clock, context } = stub(on)
+  await $.session.start(start)
+  await clock.advance(1)
+  await showBar($)
+  // Hide it again, so the next toggle shows it and starts the held refresh.
+  await showBar($)
+
+  let release = () => {}
+  context.gate = new Promise(resolve => { release = resolve })
+  const reading = new Promise<void>(resolve => { context.onRead = resolve })
+  const shown = showBar($)
+  await reading
+  context.messages += 50_000
+  await $.turn.complete({ answer: '', isAborted: false, turnId: 't', reason: 'answer', durationMs: 1 })
+  const ticked = clock.advance(1)
+  await new Promise(resolve => setTimeout(resolve, 10))
+  release()
+  await Promise.all([shown, ticked])
+  await clock.advance(1)
+
+  expect((await band($, 'terminal')).texts).toContain(' 26% ')
 })
 
 test('/context-bar shows the hidden bar and hides it again', async ($, on) => {
