@@ -35,7 +35,8 @@ worktree_pids() {
         parent="$(ps -o ppid= -p "$candidate" 2>/dev/null | tr -d ' ')" || continue
         case "$spared" in *" $candidate "* | *" $parent "*) continue ;; esac
         tty="$(ps -o tty= -p "$candidate" 2>/dev/null | tr -d ' ')" || continue
-        [ "$tty" = "??" ] || continue
+        # No controlling terminal: macOS ps prints "??", Linux ps prints "?".
+        case "$tty" in "?" | "??") ;; *) continue ;; esac
         command="$(ps -o comm= -p "$candidate" 2>/dev/null)" || continue
         case "$command" in *".app/Contents/"*) continue ;; esac
         descends_from_self "$candidate" || echo "$candidate"

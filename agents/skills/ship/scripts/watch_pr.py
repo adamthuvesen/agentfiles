@@ -30,6 +30,22 @@ EXIT_NO_CHANGE = 3
 MAX_CONSECUTIVE_GH_ERRORS = 3
 FIRST_LINE_LENGTH = 160
 
+# Each query reads one page of review threads or thread comments. fetch reads the
+# later pages too, so a long review never looks complete when it is not.
+COMMENT_PAGE = """
+fragment CommentPage on PullRequestReviewCommentConnection {
+  pageInfo { hasNextPage endCursor }
+  nodes { id body url path line viewerDidAuthor author { __typename login } }
+}
+""".strip()
+
+THREAD_PAGE = """
+fragment ThreadPage on PullRequestReviewThreadConnection {
+  pageInfo { hasNextPage endCursor }
+  nodes { id isResolved comments(first: 100) { ...CommentPage } }
+}
+""".strip()
+
 PR_QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -45,12 +61,25 @@ query($owner: String!, $name: String!, $number: Int!) {
         id state body url viewerDidAuthor author { __typename login } } }
       comments(last: 100) { nodes {
         id body url viewerDidAuthor author { __typename login } } }
-      reviewThreads(first: 100) { nodes { isResolved comments(first: 50) { nodes {
-        id body url path line viewerDidAuthor author { __typename login } } } } }
+      reviewThreads(first: 100) { ...ThreadPage }
     }
   }
 }
-""".strip()
+""".strip() + "\n" + THREAD_PAGE + "\n" + COMMENT_PAGE
+
+THREADS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $after: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { reviewThreads(first: 100, after: $after) { ...ThreadPage } }
+  }
+}
+""".strip() + "\n" + THREAD_PAGE + "\n" + COMMENT_PAGE
+
+THREAD_COMMENTS_QUERY = """
+query($id: ID!, $after: String!) {
+  node(id: $id) { ... on PullRequestReviewThread { comments(first: 100, after: $after) { ...CommentPage } } }
+}
+""".strip() + "\n" + COMMENT_PAGE
 
 # GitHub conclusions and status states, grouped by what babysit does next.
 FAILING = {"FAILURE", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "CANCELLED", "ERROR"}
@@ -257,6 +286,8 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     # Old state files have IDs only. Baseline their current content without replaying feedback.
     next_state.feedback_content.update({item.id: item.content_hash for item in snapshot.feedback})
     is_green = bool(snapshot.checks) and all(check.outcome == "passing" for check in snapshot.checks)
+    if not is_green:
+        next_state.reported_green_sha = ""
     report_green = is_green and next_state.reported_green_sha != snapshot.head_sha
 
     summary: list[str] = []
@@ -290,16 +321,39 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     return lines, next_state
 
 
-def fetch(owner: str, name: str, number: int) -> Snapshot:
-    result = subprocess.run(
-        ["gh", "api", "graphql", "-f", f"query={PR_QUERY}", "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"number={number}"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+def run_graphql(query: str, variables: dict[str, str | int]) -> dict:
+    command = ["gh", "api", "graphql", "-f", f"query={query}"]
+    for key, value in variables.items():
+        command += ["-F", f"{key}={value}"] if isinstance(value, int) else ["-f", f"{key}={value}"]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
         raise RuntimeError((result.stderr or result.stdout).strip() or "gh api graphql failed")
-    return snapshot_from_graphql(json.loads(result.stdout))
+    return json.loads(result.stdout)
+
+
+def read_remaining_pages(pr: dict, owner: str, name: str, number: int) -> None:
+    """Append every later page of review threads and thread comments to pr in place."""
+    threads = pr["reviewThreads"]
+    while threads["pageInfo"]["hasNextPage"]:
+        variables = {"owner": owner, "name": name, "number": number, "after": threads["pageInfo"]["endCursor"]}
+        page = run_graphql(THREADS_QUERY, variables)["data"]["repository"]["pullRequest"]["reviewThreads"]
+        threads["nodes"] += page["nodes"]
+        threads["pageInfo"] = page["pageInfo"]
+    for thread in threads["nodes"]:
+        comments = thread["comments"]
+        while comments["pageInfo"]["hasNextPage"]:
+            variables = {"id": thread["id"], "after": comments["pageInfo"]["endCursor"]}
+            page = run_graphql(THREAD_COMMENTS_QUERY, variables)["data"]["node"]["comments"]
+            comments["nodes"] += page["nodes"]
+            comments["pageInfo"] = page["pageInfo"]
+
+
+def fetch(owner: str, name: str, number: int) -> Snapshot:
+    data = run_graphql(PR_QUERY, {"owner": owner, "name": name, "number": number})
+    pr = data["data"]["repository"]["pullRequest"]
+    if pr is not None:
+        read_remaining_pages(pr, owner, name, number)
+    return snapshot_from_graphql(data)
 
 
 def default_state_path(owner: str, name: str, number: int) -> Path:
