@@ -1,0 +1,6 @@
+interface:
+  display_name: "Correct"
+  short_description: "Turn repeated agent mistakes into enforced repo checks"
+  default_prompt: "Use $correct to find the mistakes agents keep repeating in this repo and enforce each one at the highest level that works."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Block until a pull request needs attention, print what changed, and exit.
+
+Babysit runs this where the client has no PR watch of its own. One call polls
+GitHub every --interval seconds and returns on the first poll that has
+something to act on: a failing check, new or edited review feedback, checks green on the
+head, or a merge or close. A state file keeps what was already reported, so
+the next call reports only new events.
+
+Exit codes: 0 events printed, 3 nothing changed before --max-minutes (run it
+again), 1 error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import urlparse
+
+EXIT_EVENTS = 0
+EXIT_ERROR = 1
+EXIT_NO_CHANGE = 3
+MAX_CONSECUTIVE_GH_ERRORS = 3
+FIRST_LINE_LENGTH = 160
+
+PR_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      number title url state merged headRefOid
+      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
+        __typename
+        ... on CheckRun { name status conclusion detailsUrl
+          checkSuite { workflowRun { workflow { name } } } }
+        ... on StatusContext { context state targetUrl }
+      } } } } } }
+      reviews(last: 100) { nodes {
+        id state body url viewerDidAuthor author { __typename login } } }
+      comments(last: 100) { nodes {
+        id body url viewerDidAuthor author { __typename login } } }
+      reviewThreads(first: 100) { nodes { isResolved comments(first: 50) { nodes {
+        id body url path line viewerDidAuthor author { __typename login } } } } }
+    }
+  }
+}
+""".strip()
+
+# GitHub conclusions and status states, grouped by what babysit does next.
+FAILING = {"FAILURE", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "CANCELLED", "ERROR"}
+PASSING = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+
+
+@dataclass(frozen=True)
+class Check:
+    key: str
+    label: str
+    url: str
+    outcome: str  # "failing", "pending", or "passing"
+
+
+@dataclass(frozen=True)
+class Feedback:
+    id: str
+    author: str
+    is_bot: bool
+    where: str
+    first_line: str
+    url: str
+    body: str
+    # Review state only. A thread's line moves after a push, which is not an edit.
+    review_state: str = ""
+
+    @property
+    def content_hash(self) -> str:
+        return hashlib.sha256(json.dumps([self.body, self.review_state]).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    number: int
+    title: str
+    url: str
+    state: str  # OPEN, MERGED, or CLOSED
+    head_sha: str
+    checks: list[Check]
+    feedback: list[Feedback]
+    unresolved_threads: int
+
+
+@dataclass
+class WatchState:
+    head_sha: str = ""
+    seen_failures: set[str] = field(default_factory=set)
+    seen_feedback: set[str] = field(default_factory=set)
+    reported_green_sha: str = ""
+    feedback_content: dict[str, str] = field(default_factory=dict)
+
+    def to_json(self) -> str:
+        return json.dumps(
+            {
+                "head_sha": self.head_sha,
+                "seen_failures": sorted(self.seen_failures),
+                "seen_feedback": sorted(self.seen_feedback),
+                "reported_green_sha": self.reported_green_sha,
+                "feedback_content": self.feedback_content,
+            }
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> WatchState:
+        raw = json.loads(text)
+        return cls(
+            head_sha=raw["head_sha"],
+            seen_failures=set(raw["seen_failures"]),
+            seen_feedback=set(raw["seen_feedback"]),
+            reported_green_sha=raw["reported_green_sha"],
+            feedback_content=raw.get("feedback_content", {}),
+        )
+
+
+def parse_pr(value: str) -> tuple[str, str, int]:
+    """Return (owner, name, number) from a PR URL or OWNER/REPO#NUMBER."""
+    parsed = urlparse(value)
+    if parsed.scheme:
+        parts = [part for part in parsed.path.split("/") if part]
+        if len(parts) != 4 or parts[2] != "pull" or not parts[3].isdigit():
+            raise ValueError(f"not a pull request URL: {value}")
+        return parts[0], parts[1], int(parts[3])
+    repo, separator, number = value.rpartition("#")
+    owner, slash, name = repo.partition("/")
+    if not separator or not slash or not owner or not name or not number.isdigit():
+        raise ValueError(f"use a PR URL or OWNER/REPO#NUMBER, got: {value}")
+    return owner, name, int(number)
+
+
+def check_outcome(conclusion: str | None, status: str | None) -> str:
+    # A check run reports status until it completes and its conclusion after.
+    if status and status != "COMPLETED":
+        return "pending"
+    if conclusion in FAILING:
+        return "failing"
+    if conclusion in PASSING:
+        return "passing"
+    # EXPECTED, PENDING, REQUESTED, and anything new stay pending, never green.
+    return "pending"
+
+
+def first_line(text: str) -> str:
+    line = next((part.strip() for part in text.splitlines() if part.strip()), "")
+    return line if len(line) <= FIRST_LINE_LENGTH else line[: FIRST_LINE_LENGTH - 1] + "…"
+
+
+def author_of(node: dict) -> tuple[str, bool]:
+    author = node.get("author") or {}
+    login = author.get("login") or "ghost"
+    return login, author.get("__typename") == "Bot" or login.endswith("[bot]")
+
+
+def snapshot_from_graphql(data: dict) -> Snapshot:
+    pr = data["data"]["repository"]["pullRequest"]
+    if pr is None:
+        raise LookupError("pull request not found")
+    head = pr["headRefOid"]
+
+    checks: list[Check] = []
+    for commit in pr["commits"]["nodes"]:
+        rollup = commit["commit"]["statusCheckRollup"] or {"contexts": {"nodes": []}}
+        for node in rollup["contexts"]["nodes"]:
+            if node["__typename"] == "CheckRun":
+                suite = node.get("checkSuite") or {}
+                workflow = ((suite.get("workflowRun") or {}).get("workflow") or {}).get("name")
+                label = f"{workflow} / {node['name']}" if workflow else node["name"]
+                outcome = check_outcome(node.get("conclusion"), node.get("status"))
+                url = node.get("detailsUrl") or ""
+            else:
+                label = node["context"]
+                outcome = check_outcome(node.get("state"), None)
+                url = node.get("targetUrl") or ""
+            checks.append(Check(key=f"{label}@{head}", label=label, url=url, outcome=outcome))
+
+    feedback: list[Feedback] = []
+    for review in pr["reviews"]["nodes"]:
+        # An empty COMMENTED review only wraps thread comments, which arrive below.
+        if review["viewerDidAuthor"] or (review["state"] == "COMMENTED" and not review["body"].strip()):
+            continue
+        login, is_bot = author_of(review)
+        where = f"review {review['state'].lower()}"
+        feedback.append(
+            Feedback(review["id"], login, is_bot, where, first_line(review["body"]), review["url"], review["body"], review["state"])
+        )
+    for comment in pr["comments"]["nodes"]:
+        if comment["viewerDidAuthor"]:
+            continue
+        login, is_bot = author_of(comment)
+        feedback.append(Feedback(comment["id"], login, is_bot, "conversation", first_line(comment["body"]), comment["url"], comment["body"]))
+    unresolved_threads = 0
+    for thread in pr["reviewThreads"]["nodes"]:
+        if thread["isResolved"]:
+            continue
+        unresolved_threads += 1
+        for comment in thread["comments"]["nodes"]:
+            if comment["viewerDidAuthor"]:
+                continue
+            login, is_bot = author_of(comment)
+            where = f"{comment['path']}:{comment['line']}" if comment.get("line") else comment["path"]
+            feedback.append(Feedback(comment["id"], login, is_bot, where, first_line(comment["body"]), comment["url"], comment["body"]))
+
+    state = "MERGED" if pr["merged"] else pr["state"]
+    return Snapshot(pr["number"], pr["title"], pr["url"], state, head, checks, feedback, unresolved_threads)
+
+
+def seed(snapshot: Snapshot) -> WatchState:
+    """Mark what babysit step 1 already read, so only later changes report."""
+    return WatchState(
+        head_sha=snapshot.head_sha,
+        seen_failures={check.key for check in snapshot.checks if check.outcome == "failing"},
+        seen_feedback={item.id for item in snapshot.feedback},
+        feedback_content={item.id: item.content_hash for item in snapshot.feedback},
+    )
+
+
+def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchState]:
+    """Return the report lines for new events and the state after reporting them."""
+    short = snapshot.head_sha[:7]
+    header = f"PR #{snapshot.number} ({snapshot.title})"
+    if snapshot.state in {"MERGED", "CLOSED"}:
+        return [f"{header}: {snapshot.state.lower()}.", snapshot.url], state
+
+    next_state = WatchState(
+        head_sha=snapshot.head_sha,
+        seen_failures=set(state.seen_failures),
+        seen_feedback=set(state.seen_feedback),
+        reported_green_sha=state.reported_green_sha,
+        feedback_content=dict(state.feedback_content),
+    )
+    if snapshot.head_sha != state.head_sha:
+        next_state.seen_failures = set()
+        next_state.reported_green_sha = ""
+
+    # A re-run clears its key, so failing again on the same head reports again.
+    for check in snapshot.checks:
+        if check.outcome != "failing":
+            next_state.seen_failures.discard(check.key)
+    new_failures = [c for c in snapshot.checks if c.outcome == "failing" and c.key not in next_state.seen_failures]
+    new_feedback = [
+        item for item in snapshot.feedback
+        if item.id not in next_state.seen_feedback
+        or (item.id in next_state.feedback_content and next_state.feedback_content[item.id] != item.content_hash)
+    ]
+    # Old state files have IDs only. Baseline their current content without replaying feedback.
+    next_state.feedback_content.update({item.id: item.content_hash for item in snapshot.feedback})
+    is_green = bool(snapshot.checks) and all(check.outcome == "passing" for check in snapshot.checks)
+    report_green = is_green and next_state.reported_green_sha != snapshot.head_sha
+
+    summary: list[str] = []
+    if new_failures:
+        summary.append(f"{len(new_failures)} check{'s' if len(new_failures) != 1 else ''} failing on {short}")
+    if new_feedback:
+        summary.append(f"{len(new_feedback)} new feedback")
+    if report_green:
+        summary.append(f"checks green on {short}")
+    if not summary:
+        return [], next_state
+
+    lines = [f"{header}: {', '.join(summary)}."]
+    if new_failures:
+        lines.append(f"Checks failing on {short}:")
+        lines += [f"- {check.label}: {check.url}" for check in new_failures]
+    if new_feedback:
+        lines.append("New feedback:")
+        for item in new_feedback:
+            bot = " [bot]" if item.is_bot and not item.author.endswith("[bot]") else ""
+            lines.append(f"- {item.author}{bot} on {item.where}: {item.first_line} ({item.url})")
+    if report_green:
+        threads = snapshot.unresolved_threads
+        lines.append(f"Checks green on {short}. Apply the merge gate: {threads} unresolved review thread{'s' if threads != 1 else ''}.")
+    lines.append(snapshot.url)
+
+    next_state.seen_failures |= {check.key for check in new_failures}
+    next_state.seen_feedback |= {item.id for item in new_feedback}
+    if report_green:
+        next_state.reported_green_sha = snapshot.head_sha
+    return lines, next_state
+
+
+def fetch(owner: str, name: str, number: int) -> Snapshot:
+    result = subprocess.run(
+        ["gh", "api", "graphql", "-f", f"query={PR_QUERY}", "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"number={number}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout).strip() or "gh api graphql failed")
+    return snapshot_from_graphql(json.loads(result.stdout))
+
+
+def default_state_path(owner: str, name: str, number: int) -> Path:
+    digest = hashlib.sha256(f"{owner}/{name}#{number}".encode()).hexdigest()[:12]
+    return Path(tempfile.gettempdir()) / f"babysit-watch-{name}-{number}-{digest}.json"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("pr", help="PR URL or OWNER/REPO#NUMBER")
+    parser.add_argument("--interval", type=int, default=30, help="seconds between polls (default 30)")
+    parser.add_argument("--max-minutes", type=float, default=9, help="return with exit 3 after this long (default 9)")
+    parser.add_argument("--state", type=Path, help="state file (default: one per PR in the temp dir)")
+    args = parser.parse_args(argv)
+    if args.interval < 10:
+        parser.error("--interval below 10 seconds shares one token across watchers and hits rate limits")
+
+    try:
+        owner, name, number = parse_pr(args.pr)
+    except ValueError as error:
+        print(f"watch_pr: {error}", file=sys.stderr)
+        return EXIT_ERROR
+    state_path = args.state or default_state_path(owner, name, number)
+    deadline = time.monotonic() + args.max_minutes * 60
+    errors = 0
+
+    while True:
+        try:
+            snapshot = fetch(owner, name, number)
+            errors = 0
+        except (RuntimeError, LookupError, subprocess.TimeoutExpired, json.JSONDecodeError, KeyError) as error:
+            errors += 1
+            if errors >= MAX_CONSECUTIVE_GH_ERRORS:
+                print(f"watch_pr: GitHub read failed {errors} times in a row: {error}", file=sys.stderr)
+                return EXIT_ERROR
+        else:
+            if not state_path.exists():
+                state_path.write_text(seed(snapshot).to_json())
+            lines, next_state = evaluate(snapshot, WatchState.from_json(state_path.read_text()))
+            if snapshot.state in {"MERGED", "CLOSED"}:
+                state_path.unlink(missing_ok=True)
+            else:
+                state_path.write_text(next_state.to_json())
+            if lines:
+                print("\n".join(lines))
+                return EXIT_EVENTS
+        if time.monotonic() + args.interval > deadline:
+            print(f"No change on PR #{number} in {args.max_minutes:g} minutes. Run the same command again.")
+            return EXIT_NO_CHANGE
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

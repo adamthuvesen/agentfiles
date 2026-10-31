@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review"
+  short_description: "Evidence-first review of code changes or a GitHub PR"
+  default_prompt: "Use $review to inspect the requested local scope or GitHub PR for demonstrated defects."

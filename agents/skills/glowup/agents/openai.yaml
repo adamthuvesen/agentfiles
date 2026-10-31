@@ -1,0 +1,4 @@
+interface:
+  display_name: "Glowup"
+  short_description: "Polish a prompt, or rewrite it the way a pro would"
+  default_prompt: "Use $glowup core to tighten this prompt without inventing requirements. Say \"pro\" to rewrite it around what an expert would do."

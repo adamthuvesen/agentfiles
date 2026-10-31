@@ -1,0 +1,6 @@
+{
+  "name": "subagent-ledger",
+  "version": "0.1.0",
+  "description": "Live ledger of subagents: type, status, duration, model requests and tokens. /subagents opens the pane.",
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Ship"
+  short_description: "Ship a PR or an explicitly requested direct main push"
+  default_prompt: "Use $ship to ship the intended changes by PR unless I explicitly say to push main directly; babysit owns a PR through merge and cleanup."
+policy:
+  allow_implicit_invocation: false
