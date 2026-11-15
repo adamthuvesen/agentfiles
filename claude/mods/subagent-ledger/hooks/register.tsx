@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, TurnUsage } from 'claude-code'
+import type { EngineInterface, Register, Timer, TurnUsage } from 'claude-code'
 
 import type { SubagentRecord } from '../types'
 
@@ -10,6 +10,7 @@ const agents = atom({ plugin: 'subagent-ledger', key: 'agents' } as const, [])
 // Engine forks (compaction, memory) carry agent ids that $.agent.list() never
 // names. Remember them so each later step skips the lookup.
 const unlistedAgentIds = new Set<string>()
+let redraw: Timer | undefined
 
 function totalTokens(agent: SubagentRecord): number {
   return agent.inputTokens + agent.outputTokens + agent.cacheReadTokens + agent.cacheWriteTokens
@@ -85,11 +86,18 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'subagents', description: 'Show this session\'s subagents: status, time, steps, tokens' })
     // Running rows show a live duration, so redraw while any agent runs.
-    $.clock.every(1000, () => {
+    redraw?.cancel()
+    redraw = $.clock.every(1000, () => {
       void read($, agents).then(list => {
         if (list.some(agent => agent.status === 'running')) $.ui.invalidate('ui.render')
       })
     })
+    return next(e)
+  })
+
+  on('session.end', ($, e, next) => {
+    redraw?.cancel()
+    redraw = undefined
     return next(e)
   })
 

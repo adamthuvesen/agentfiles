@@ -45,9 +45,9 @@ worktree_pids() {
 
 targets="$(worktree_pids)"
 [ -z "$targets" ] && { echo "No processes inside $worktree."; exit 0; }
-echo "Stopping: $(echo $targets)"
+echo "Stopping: $(echo "$targets" | tr '\n' ' ')"
 echo "$targets" | xargs kill 2>/dev/null || true
 sleep 3
 survivors="$(worktree_pids)"
-[ -n "$survivors" ] && { echo "Force-killing: $(echo $survivors)"; echo "$survivors" | xargs kill -9 2>/dev/null || true; }
+[ -n "$survivors" ] && { echo "Force-killing: $(echo "$survivors" | tr '\n' ' ')"; echo "$survivors" | xargs kill -9 2>/dev/null || true; }
 exit 0

@@ -1,12 +1,12 @@
 # Surface Recipes
 
-Starting points per surface. The repo's existing harness wins over any recipe here. Each entry gives identity, inventory, drive, isolation, reset, and a control.
+Starting points per surface. The repo's existing harness wins over any recipe here. Each entry gives identity, inventory, drive, isolation, and a control. Inventory is how maintenance compares `verify list` with the real entry points.
 
 ## Web UI
 
 - **Launch and identity.** The repo's dev or preview server on a run-specific port. Identity through a build-info or health route, or a revision rendered into the page. Fall back to process start time against source mtime.
 - **Inventory.** The route table: file-system routes (for example a Next.js `app/` tree) or the router config.
-- **Drive.** Browser automation with a disposable profile, reusing existing Playwright or Cypress setup and selectors. Locate by ARIA role and accessible name. Wait on a visible state, never a fixed sleep. The `drive` subcommand runs headless from the shell, through the repo's Playwright or Cypress or a browser script the skill ships. An agent-side browser is for exploring while writing the map, never the proof path.
+- **Drive.** Browser automation with a disposable profile, reusing existing Playwright or Cypress setup and selectors. Locate by ARIA role and accessible name. Wait on a visible state, never a fixed sleep. Drives run headless from the shell, through the repo's Playwright or a browser script the helper ships, with one browser shared by every page drive. An agent-side browser is for exploring, never the proof path. Pass `--trace off`.
 - **Observe.** ARIA snapshot plus a screenshot with the app identity visible, and a second read-only view (reload, API read) for mutations.
 - **Isolate and reset.** A per-run port and data directory. Reset by reseeding through the app's own seed or fixture command.
 - **Control.** Assert a heading or status text that the page does not render.
@@ -40,7 +40,7 @@ Starting points per surface. The repo's existing harness wins over any recipe he
 
 ## Data Pipeline
 
-- **Launch and identity.** Build into the declared dev target or a scratch schema only. Identity is the compiled SQL or manifest from this checkout. Record the dev target and schema in the manifest.
+- **Launch and identity.** Build into the declared dev target or a scratch schema only. Identity is the compiled SQL or manifest from this checkout. Record the dev target and schema in `summary.json`.
 - **Inventory.** `dbt ls --select <selector>` or the orchestrator's job list.
 - **Drive.** Build the selected models, then run read-only queries for row counts, key uniqueness, null rates, and the before/after delta against the production build, read through a read-only role. Production is a comparison source, never a drive target.
 - **Observe.** Query text, results, and the deltas.
@@ -64,3 +64,22 @@ An LLM feature lives inside another surface. Take launch, identity, inventory, a
 - **Drive.** Fixed inputs through the user path, with recorded or pinned model settings.
 - **Observe.** Deterministic assertions on structure: schema validity, tool calls made, required fields, refusal on known-bad input. No LLM judge inside the harness.
 - **Control.** Assert a tool call or field that the fixed input does not produce.
+
+## Training Job
+
+- **Launch and identity.** The real entrypoint, run locally on CPU with the repo's smallest config: a tiny model, a few batches, 2 to 3 steps. Identity is the checkout fingerprint.
+- **Inventory.** The launch entrypoints (Modal functions, CLI commands, config files).
+- **Drive.** Run the steps and assert finite, falling loss and a checkpoint that saves and reloads. Then resolve the paid launch plan (config, image, GPU, budget) without launching, and assert that it stops at the `--approved` gate.
+- **Observe.** Metrics, the checkpoint files, and the resolved launch plan.
+- **Isolate and reset.** A temp output and cache directory per run, offline model and dataset fixtures, and the tracking client (Weights & Biases, Modal) switched off.
+- **Refuse.** Any drive that reaches a GPU, a paid API, or a remote volume.
+- **Control.** Assert a loss threshold the tiny run does not reach, or a launch plan field it does not resolve.
+
+## Native App
+
+- **Launch and identity.** Build the scheme for the local machine or a simulator into a temp derived-data directory. Identity is the built product's version and the checkout sha.
+- **Inventory.** The app's scenes, windows, and widget kinds.
+- **Drive.** One UI test target that launches the app with a seeded data directory and checks the main screen, plus a saved screenshot.
+- **Observe.** The test result bundle and the screenshot.
+- **Isolate and reset.** A launch argument or environment variable that points the app at a temp data directory. Without one, report the missing override and do not drive the app against the user's data.
+- **Control.** Assert a label the main screen does not show.

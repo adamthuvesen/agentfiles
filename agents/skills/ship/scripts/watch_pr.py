@@ -22,6 +22,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 EXIT_EVENTS = 0
@@ -46,7 +47,8 @@ fragment ThreadPage on PullRequestReviewThreadConnection {
 }
 """.strip()
 
-PR_QUERY = """
+PR_QUERY = (
+    """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
@@ -65,24 +67,47 @@ query($owner: String!, $name: String!, $number: Int!) {
     }
   }
 }
-""".strip() + "\n" + THREAD_PAGE + "\n" + COMMENT_PAGE
+""".strip()
+    + "\n"
+    + THREAD_PAGE
+    + "\n"
+    + COMMENT_PAGE
+)
 
-THREADS_QUERY = """
+THREADS_QUERY = (
+    """
 query($owner: String!, $name: String!, $number: Int!, $after: String!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) { reviewThreads(first: 100, after: $after) { ...ThreadPage } }
   }
 }
-""".strip() + "\n" + THREAD_PAGE + "\n" + COMMENT_PAGE
+""".strip()
+    + "\n"
+    + THREAD_PAGE
+    + "\n"
+    + COMMENT_PAGE
+)
 
-THREAD_COMMENTS_QUERY = """
+THREAD_COMMENTS_QUERY = (
+    """
 query($id: ID!, $after: String!) {
   node(id: $id) { ... on PullRequestReviewThread { comments(first: 100, after: $after) { ...CommentPage } } }
 }
-""".strip() + "\n" + COMMENT_PAGE
+""".strip()
+    + "\n"
+    + COMMENT_PAGE
+)
 
 # GitHub conclusions and status states, grouped by what babysit does next.
-FAILING = {"FAILURE", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "CANCELLED", "ERROR"}
+FAILING = {
+    "FAILURE",
+    "TIMED_OUT",
+    "ACTION_REQUIRED",
+    "STARTUP_FAILURE",
+    "STALE",
+    "CANCELLED",
+    "ERROR",
+}
 PASSING = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 
 
@@ -186,13 +211,13 @@ def first_line(text: str) -> str:
     return line if len(line) <= FIRST_LINE_LENGTH else line[: FIRST_LINE_LENGTH - 1] + "…"
 
 
-def author_of(node: dict) -> tuple[str, bool]:
+def author_of(node: dict[str, Any]) -> tuple[str, bool]:
     author = node.get("author") or {}
     login = author.get("login") or "ghost"
     return login, author.get("__typename") == "Bot" or login.endswith("[bot]")
 
 
-def snapshot_from_graphql(data: dict) -> Snapshot:
+def snapshot_from_graphql(data: dict[str, Any]) -> Snapshot:
     pr = data["data"]["repository"]["pullRequest"]
     if pr is None:
         raise LookupError("pull request not found")
@@ -217,18 +242,39 @@ def snapshot_from_graphql(data: dict) -> Snapshot:
     feedback: list[Feedback] = []
     for review in pr["reviews"]["nodes"]:
         # An empty COMMENTED review only wraps thread comments, which arrive below.
-        if review["viewerDidAuthor"] or (review["state"] == "COMMENTED" and not review["body"].strip()):
+        if review["viewerDidAuthor"] or (
+            review["state"] == "COMMENTED" and not review["body"].strip()
+        ):
             continue
         login, is_bot = author_of(review)
         where = f"review {review['state'].lower()}"
         feedback.append(
-            Feedback(review["id"], login, is_bot, where, first_line(review["body"]), review["url"], review["body"], review["state"])
+            Feedback(
+                review["id"],
+                login,
+                is_bot,
+                where,
+                first_line(review["body"]),
+                review["url"],
+                review["body"],
+                review["state"],
+            )
         )
     for comment in pr["comments"]["nodes"]:
         if comment["viewerDidAuthor"]:
             continue
         login, is_bot = author_of(comment)
-        feedback.append(Feedback(comment["id"], login, is_bot, "conversation", first_line(comment["body"]), comment["url"], comment["body"]))
+        feedback.append(
+            Feedback(
+                comment["id"],
+                login,
+                is_bot,
+                "conversation",
+                first_line(comment["body"]),
+                comment["url"],
+                comment["body"],
+            )
+        )
     unresolved_threads = 0
     for thread in pr["reviewThreads"]["nodes"]:
         if thread["isResolved"]:
@@ -238,11 +284,25 @@ def snapshot_from_graphql(data: dict) -> Snapshot:
             if comment["viewerDidAuthor"]:
                 continue
             login, is_bot = author_of(comment)
-            where = f"{comment['path']}:{comment['line']}" if comment.get("line") else comment["path"]
-            feedback.append(Feedback(comment["id"], login, is_bot, where, first_line(comment["body"]), comment["url"], comment["body"]))
+            where = (
+                f"{comment['path']}:{comment['line']}" if comment.get("line") else comment["path"]
+            )
+            feedback.append(
+                Feedback(
+                    comment["id"],
+                    login,
+                    is_bot,
+                    where,
+                    first_line(comment["body"]),
+                    comment["url"],
+                    comment["body"],
+                )
+            )
 
     state = "MERGED" if pr["merged"] else pr["state"]
-    return Snapshot(pr["number"], pr["title"], pr["url"], state, head, checks, feedback, unresolved_threads)
+    return Snapshot(
+        pr["number"], pr["title"], pr["url"], state, head, checks, feedback, unresolved_threads
+    )
 
 
 def seed(snapshot: Snapshot) -> WatchState:
@@ -277,22 +337,34 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     for check in snapshot.checks:
         if check.outcome != "failing":
             next_state.seen_failures.discard(check.key)
-    new_failures = [c for c in snapshot.checks if c.outcome == "failing" and c.key not in next_state.seen_failures]
+    new_failures = [
+        c
+        for c in snapshot.checks
+        if c.outcome == "failing" and c.key not in next_state.seen_failures
+    ]
     new_feedback = [
-        item for item in snapshot.feedback
+        item
+        for item in snapshot.feedback
         if item.id not in next_state.seen_feedback
-        or (item.id in next_state.feedback_content and next_state.feedback_content[item.id] != item.content_hash)
+        or (
+            item.id in next_state.feedback_content
+            and next_state.feedback_content[item.id] != item.content_hash
+        )
     ]
     # Old state files have IDs only. Baseline their current content without replaying feedback.
     next_state.feedback_content.update({item.id: item.content_hash for item in snapshot.feedback})
-    is_green = bool(snapshot.checks) and all(check.outcome == "passing" for check in snapshot.checks)
+    is_green = bool(snapshot.checks) and all(
+        check.outcome == "passing" for check in snapshot.checks
+    )
     if not is_green:
         next_state.reported_green_sha = ""
     report_green = is_green and next_state.reported_green_sha != snapshot.head_sha
 
     summary: list[str] = []
     if new_failures:
-        summary.append(f"{len(new_failures)} check{'s' if len(new_failures) != 1 else ''} failing on {short}")
+        summary.append(
+            f"{len(new_failures)} check{'s' if len(new_failures) != 1 else ''} failing on {short}"
+        )
     if new_feedback:
         summary.append(f"{len(new_feedback)} new feedback")
     if report_green:
@@ -311,7 +383,9 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
             lines.append(f"- {item.author}{bot} on {item.where}: {item.first_line} ({item.url})")
     if report_green:
         threads = snapshot.unresolved_threads
-        lines.append(f"Checks green on {short}. Apply the merge gate: {threads} unresolved review thread{'s' if threads != 1 else ''}.")
+        lines.append(
+            f"Checks green on {short}. Apply the merge gate: {threads} unresolved review thread{'s' if threads != 1 else ''}."
+        )
     lines.append(snapshot.url)
 
     next_state.seen_failures |= {check.key for check in new_failures}
@@ -321,7 +395,7 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     return lines, next_state
 
 
-def run_graphql(query: str, variables: dict[str, str | int]) -> dict:
+def run_graphql(query: str, variables: dict[str, str | int]) -> dict[str, Any]:
     command = ["gh", "api", "graphql", "-f", f"query={query}"]
     for key, value in variables.items():
         command += ["-F", f"{key}={value}"] if isinstance(value, int) else ["-f", f"{key}={value}"]
@@ -331,12 +405,19 @@ def run_graphql(query: str, variables: dict[str, str | int]) -> dict:
     return json.loads(result.stdout)
 
 
-def read_remaining_pages(pr: dict, owner: str, name: str, number: int) -> None:
+def read_remaining_pages(pr: dict[str, Any], owner: str, name: str, number: int) -> None:
     """Append every later page of review threads and thread comments to pr in place."""
     threads = pr["reviewThreads"]
     while threads["pageInfo"]["hasNextPage"]:
-        variables = {"owner": owner, "name": name, "number": number, "after": threads["pageInfo"]["endCursor"]}
-        page = run_graphql(THREADS_QUERY, variables)["data"]["repository"]["pullRequest"]["reviewThreads"]
+        variables = {
+            "owner": owner,
+            "name": name,
+            "number": number,
+            "after": threads["pageInfo"]["endCursor"],
+        }
+        page = run_graphql(THREADS_QUERY, variables)["data"]["repository"]["pullRequest"][
+            "reviewThreads"
+        ]
         threads["nodes"] += page["nodes"]
         threads["pageInfo"] = page["pageInfo"]
     for thread in threads["nodes"]:
@@ -362,14 +443,25 @@ def default_state_path(owner: str, name: str, number: int) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("pr", help="PR URL or OWNER/REPO#NUMBER")
-    parser.add_argument("--interval", type=int, default=30, help="seconds between polls (default 30)")
-    parser.add_argument("--max-minutes", type=float, default=9, help="return with exit 3 after this long (default 9)")
-    parser.add_argument("--state", type=Path, help="state file (default: one per PR in the temp dir)")
+    parser.add_argument(
+        "--interval", type=int, default=30, help="seconds between polls (default 30)"
+    )
+    parser.add_argument(
+        "--max-minutes",
+        type=float,
+        default=9,
+        help="return with exit 3 after this long (default 9)",
+    )
+    parser.add_argument(
+        "--state", type=Path, help="state file (default: one per PR in the temp dir)"
+    )
     args = parser.parse_args(argv)
     if args.interval < 10:
-        parser.error("--interval below 10 seconds shares one token across watchers and hits rate limits")
+        parser.error(
+            "--interval below 10 seconds shares one token across watchers and hits rate limits"
+        )
 
     try:
         owner, name, number = parse_pr(args.pr)
@@ -384,10 +476,19 @@ def main(argv: list[str] | None = None) -> int:
         try:
             snapshot = fetch(owner, name, number)
             errors = 0
-        except (RuntimeError, LookupError, subprocess.TimeoutExpired, json.JSONDecodeError, KeyError) as error:
+        except (
+            RuntimeError,
+            LookupError,
+            subprocess.TimeoutExpired,
+            json.JSONDecodeError,
+            KeyError,
+        ) as error:
             errors += 1
             if errors >= MAX_CONSECUTIVE_GH_ERRORS:
-                print(f"watch_pr: GitHub read failed {errors} times in a row: {error}", file=sys.stderr)
+                print(
+                    f"watch_pr: GitHub read failed {errors} times in a row: {error}",
+                    file=sys.stderr,
+                )
                 return EXIT_ERROR
         else:
             if not state_path.exists():
@@ -401,7 +502,9 @@ def main(argv: list[str] | None = None) -> int:
                 print("\n".join(lines))
                 return EXIT_EVENTS
         if time.monotonic() + args.interval > deadline:
-            print(f"No change on PR #{number} in {args.max_minutes:g} minutes. Run the same command again.")
+            print(
+                f"No change on PR #{number} in {args.max_minutes:g} minutes. Run the same command again."
+            )
             return EXIT_NO_CHANGE
         time.sleep(args.interval)
 

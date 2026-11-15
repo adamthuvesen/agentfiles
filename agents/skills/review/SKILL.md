@@ -70,11 +70,26 @@ Select lenses from the routing table. Select the omission lens for every non-tri
 | Every non-trivial diff: what the change should have touched but did not | [Omission](references/lens-omission.md) |
 | Tests, CI, generated artifacts, docs, migrations, rollout | [Tests and delivery](references/lens-tests-delivery.md) |
 
+When the change touches docs, instructions, or comments, every lens pass also reads the changed prose as claims. A prose defect is a statement that contradicts the code, another rule in the repository, or its own evidence. Cite both places. Wording and style are not defects.
+
 Chunk a diff over roughly 400 changed lines into passes of that size and give each chunk equal depth. Reviewer attention decays late in a large diff, so the last chunk earns the same care as the first.
 
 When the host supports parallel reviewer specialists and the scope is large or three or more lenses apply, run one finder per selected lens over the shared scope. Give each finder the scope, its lens reference, the evidence rules, the return contract, and the no-write boundary. Without specialist support, run the selected lens passes sequentially yourself. Merge all candidates into one list and collapse duplicates that share a root cause.
 
-With `--cross-model`, also run one finder on a different model family through its headless CLI, because same-family finders share blind spots. From a Claude host, run the Codex CLI's built-in reviewer, the one the Codex GitHub bot runs, so its findings surface before the PR does: `codex exec review -m gpt-6-astra -c model_reasoning_effort=high --base <ref> -o <file>` for a base scope, `--uncommitted` for local changes, or `--commit <sha>` for `--recent`. Astra on high is the reviewer by choice: in a head-to-head on a real change it caught a bug that GPT-6.1 Sol and Terra missed. It takes no prompt beside a scope flag and reads the repository's `AGENTS.md` itself. It takes one to several minutes, so start it in the background before the lens passes. For named paths or `--full`, use `codex exec -s read-only -C <repo> -o <file> "<prompt>"`. From any other host, use `claude -p --model claude-opus-5-5 "<prompt>"`. Give a prompt-based finder the no-write boundary, the scope, the stated intent, the paths of the selected lens references, and the finder return contract. Its candidates join the pool and go through the same verification. Mark a candidate that both families found independently as `found by both` in its evidence. That agreement raises confidence, but it never replaces verification. If the CLI is missing or fails, say so under Checks and Limits and continue without it.
+With `--cross-model`, also run one finder on a different model family through its headless CLI, because same-family finders share blind spots. Start it in the background before the lens passes. It takes about two minutes.
+
+- From a Claude host: `codex exec -s read-only -m gpt-6.1-sol -c model_reasoning_effort=high -C <repo> -o <file> "<prompt>"`.
+- From any other host: `claude -p --model claude-opus-5-5 "<prompt>"`.
+
+The prompt is this text, then the scope. Do not add the lens references or your own candidates. On the review bench, this prompt found defects that the lens passes missed, and the finder must stay independent.
+
+```text
+You review a change in a git repository. Read-only: do not edit files or call network services. Report only demonstrated defects with file, line, and a concrete failing input. For prose, a defect is a statement that contradicts the code, another rule in the repository, or its own evidence; cite both places. Maximum 5 findings, most severe first.
+```
+
+Do not use `codex exec review` for this seat. It reports no defects on a diff that changes only docs or instructions, and prose drift is the largest class of review comments.
+
+Its candidates join the pool and go through the same verification. Its severity labels are claims: on the bench, its one false finding carried its highest label. Mark a candidate that both families found independently as `found by both` in its evidence. That agreement raises confidence, but it never replaces verification. If the CLI is missing or fails, say so under Checks and Limits and continue without it.
 
 ### Verify
 
@@ -146,6 +161,6 @@ Derive the verdict from the findings, not from overall impression:
 
 Omit empty severity subsections and an empty Cuts section, not rows in the count table. If there are no findings, say so directly, then give the checks and limits. Do not invent praise or filler.
 
-After reporting, store a confirmed finding that reflects a recurring repository pitfall when a persistent memory system is available.
+After reporting, store a confirmed finding that reflects a recurring repository pitfall when a persistent memory system is available. If a confirmed finding repeats one from an earlier review, say so, and name `correct` as the way to enforce it with a check.
 
 Create no report artifact by default. With `--file=<path>`, write the same report only to that path after presenting it inline. If the user asks to save a file and gives no path, write `docs/review/<short-slug>.md`. Do not invent another artifact directory.
