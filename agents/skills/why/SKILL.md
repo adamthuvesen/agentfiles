@@ -30,13 +30,13 @@ This anchor is the seed for every source search.
 
 ## 2. Search Every Available Source
 
-Find which source categories this session can reach, using [references/sources.md](references/sources.md). It maps each category to the connectors and CLIs in this environment and gives the queries that find rationale there. Git and `gh` are always available.
+Find which source categories this session can reach, using [references/sources.md](references/sources.md). It lists the categories and gives the queries that find rationale in source control. Git and `gh` are always available.
 
 Run one investigation per available category in parallel, using the `researcher` role when the host supports delegation. Give each one:
 
 - the question, verbatim
 - the code anchor
-- its one category and that category's section from the sources reference
+- its one category, and that category's section from the sources reference if it has one
 - the investigator contract below
 
 Investigator contract: gather evidence and do not conclude. Quote the exact words with a precise location (PR, ticket ID, permalink, commit, `file:line`). Record every query run, including the ones that returned nothing. Record contradictions inside the source. Stay inside the assigned source, and list references to other sources as leads instead of chasing them. Write nothing anywhere. The final message is the findings, not a status line.

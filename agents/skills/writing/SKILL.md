@@ -21,7 +21,7 @@ Done means the main point appears early, facts and commands match the source, na
 - Do not rename untouched fields or public interfaces merely for style.
 - Do not rewrite unrelated text while editing a scoped artifact.
 - Do not replace exact domain terms with friendlier but less precise words.
-- Do not use corporate filler, dramatic hooks, generic praise, or forced symmetry. Emoji are decoration on every surface except Slack, which allows exactly one.
+- Do not use corporate filler, dramatic hooks, generic praise, or forced symmetry.
 - Do not over-format prose into headings and bullets when a short paragraph is clearer.
 
 ## Workflow
@@ -43,11 +43,11 @@ Done means the main point appears early, facts and commands match the source, na
 - Say what you mean. Mannered prose swaps a literal statement for metaphor or flourish (a dial worth turning, a point that earns its keep) to display the writer, and it drags in connotations you did not choose. When a literal phrase exists, use it.
 - Prefer `use`, `run`, `check`, `make`, and `fix` when they mean the same thing as a longer word.
 - Use concrete subjects. Cut adverbs and qualifiers that don't change the decision.
-- Avoid em dashes and semicolons in every artifact. Use a comma, colon, or full stop. When a sentence needs one of them to hold together, it is usually two sentences. Both read as machine-written now, which is reason enough.
+- By default, avoid em dashes, prose semicolons and emoji. Use a comma, colon, or full stop. When a sentence needs a dash or semicolon to hold together, it is usually two sentences. These are defaults: the repository's or team's style guide wins where it says otherwise.
 - Drop the stock phrases that mark text as generated: "delve", "foster", "leverage", "it's worth noting", "importantly", "genuinely", "Bottom line:", "In short:", "The simplest mental model is", and a question followed by its own answer. Do not close with a summary sentence.
 - State the action itself. Do not list what you will not do, what stays unchanged, or how you will categorize results. Do not use contrastive framing ("X, not Y") that introduces an alternative nobody asked about. Do not coin hyphenated compound labels ("exact-head checks") for things a plain phrase already names.
 - Bold carries emphasis where emphasis is doing work. Bold on every other phrase means none of it lands. Never bold mid-sentence to highlight a term, and use `code style` for identifiers instead.
-- When drafting text the user will send or post, write the shortest version that still does the job. Aim well under what feels complete, because a first draft is usually 30 percent longer than it needs to be. Cut before returning it, not after the user asks.
+- When drafting text the user will send or post, write the shortest version that still does the job. Aim well under what feels complete, because a first draft is usually longer than it needs to be. Cut before returning it, not after the user asks.
 - Cut padding, not substance. Keep the sentence that prevents a follow-up question or stops the text reading coldly to its reader.
 - Let real constraints and tradeoffs provide the human texture. Do not manufacture personality with catchphrases.
 - Keep caveats that affect a decision. Remove hedges that do not.

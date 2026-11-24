@@ -53,11 +53,13 @@ query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       number title url state merged headRefOid
-      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
+      commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) {
+        pageInfo { hasNextPage }
+        nodes {
         __typename
-        ... on CheckRun { name status conclusion detailsUrl
+        ... on CheckRun { name status conclusion detailsUrl isRequired(pullRequestNumber: $number)
           checkSuite { workflowRun { workflow { name } } } }
-        ... on StatusContext { context state targetUrl }
+        ... on StatusContext { context state targetUrl isRequired(pullRequestNumber: $number) }
       } } } } } }
       reviews(last: 100) { nodes {
         id state body url viewerDidAuthor author { __typename login } } }
@@ -117,6 +119,7 @@ class Check:
     label: str
     url: str
     outcome: str  # "failing", "pending", or "passing"
+    required: bool = False
 
 
 @dataclass(frozen=True)
@@ -226,7 +229,8 @@ def snapshot_from_graphql(data: dict[str, Any]) -> Snapshot:
     checks: list[Check] = []
     for commit in pr["commits"]["nodes"]:
         rollup = commit["commit"]["statusCheckRollup"] or {"contexts": {"nodes": []}}
-        for node in rollup["contexts"]["nodes"]:
+        contexts = rollup["contexts"]
+        for node in contexts["nodes"]:
             if node["__typename"] == "CheckRun":
                 suite = node.get("checkSuite") or {}
                 workflow = ((suite.get("workflowRun") or {}).get("workflow") or {}).get("name")
@@ -237,7 +241,11 @@ def snapshot_from_graphql(data: dict[str, Any]) -> Snapshot:
                 label = node["context"]
                 outcome = check_outcome(node.get("state"), None)
                 url = node.get("targetUrl") or ""
-            checks.append(Check(key=f"{label}@{head}", label=label, url=url, outcome=outcome))
+            required = bool(node.get("isRequired"))
+            checks.append(Check(f"{label}@{head}", label, url, outcome, required))
+        # Checks past the first page are unread, so they count as pending and never green.
+        if (contexts.get("pageInfo") or {}).get("hasNextPage"):
+            checks.append(Check(f"unread@{head}", "checks past the first 100", "", "pending", True))
 
     feedback: list[Feedback] = []
     for review in pr["reviews"]["nodes"]:
@@ -353,9 +361,15 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     ]
     # Old state files have IDs only. Baseline their current content without replaying feedback.
     next_state.feedback_content.update({item.id: item.content_hash for item in snapshot.feedback})
-    is_green = bool(snapshot.checks) and all(
-        check.outcome == "passing" for check in snapshot.checks
+    # Branch protection decides what blocks a merge. Without required checks, every check counts.
+    gating = [check for check in snapshot.checks if check.required] or snapshot.checks
+    # A pending check of any kind still blocks green: it may fail, or a required job may depend on it.
+    is_green = (
+        bool(gating)
+        and all(check.outcome == "passing" for check in gating)
+        and not any(check.outcome == "pending" for check in snapshot.checks)
     )
+    optional_open = [c for c in snapshot.checks if not c.required and c.outcome == "failing"]
     if not is_green:
         next_state.reported_green_sha = ""
     report_green = is_green and next_state.reported_green_sha != snapshot.head_sha
@@ -386,6 +400,10 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
         lines.append(
             f"Checks green on {short}. Check Ready to Merge: {threads} unresolved review thread{'s' if threads != 1 else ''}."
         )
+        if gating is not snapshot.checks and optional_open:
+            lines.append(
+                f"Required checks pass. Not passing and not required: {', '.join(c.label for c in optional_open)}."
+            )
     lines.append(snapshot.url)
 
     next_state.seen_failures |= {check.key for check in new_failures}

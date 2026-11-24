@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
 # Claude Code status line:  dir · branch · model · context%
 #
-# Colors are dual-safe on purpose. Ghostty follows macOS appearance between
-# anthropic-dark (#141413) and anthropic-light (#FEFEFE), and a status line
-# tuned for one background goes muddy on the other, so every tone here clears
-# 3.5:1 contrast on both (measured, not eyeballed). The directory uses no color
-# at all, which makes it the brightest element in either theme for free.
+# Colors are dual-safe on purpose. A terminal can switch between dark and light
+# backgrounds, and a status line tuned for one goes muddy on the other, so every
+# tone here clears 3.5:1 contrast on both (measured against #141413 and #FEFEFE,
+# not eyeballed). The directory uses no color at all, which makes it the
+# brightest element in either theme for free.
 #
 # Restraint is the point: only the model accent and a context window that is
 # actually filling up get color. The separator matches the `·` Claude Code uses
 # in its own mode line directly below this one.
 
+command -v jq >/dev/null || { printf 'statusline: install jq\n'; exit 0; }
+
 input=$(cat)
 
 # One jq pass. This runs on every render, so three process spawns is three too
-# many.
-IFS=$'\t' read -r dir_full model used < <(
+# many. The unit separator keeps empty fields: read collapses runs of a
+# whitespace IFS such as tab, which shifts later fields left. jq also rounds the
+# percentage, because printf '%.0f' rejects "42.4" under a comma-decimal locale.
+IFS=$'\x1f' read -r dir_full model used < <(
   jq -r '[
     (.workspace.current_dir // .cwd // ""),
     (.model.display_name // ""),
-    (.context_window.used_percentage // "")
-  ] | @tsv' <<<"$input"
+    (.context_window.used_percentage | if type == "number" then round | tostring else "" end)
+  ] | join("\u001f")' <<<"$input"
 )
 
 esc=$'\033'
@@ -59,17 +63,14 @@ fi
 
 # Context — stays quiet until it is worth reacting to.
 if [ -n "$used" ]; then
-  used_int=$(printf '%.0f' "$used" 2>/dev/null) || used_int=""
-  if [ -n "$used_int" ]; then
-    if [ "$used_int" -ge 80 ]; then
-      ctx="$alert"
-    elif [ "$used_int" -ge 50 ]; then
-      ctx="$amber"
-    else
-      ctx="$dim"
-    fi
-    parts+=("${ctx}${used_int}%${reset}")
+  if [ "$used" -ge 80 ]; then
+    ctx="$alert"
+  elif [ "$used" -ge 50 ]; then
+    ctx="$amber"
+  else
+    ctx="$dim"
   fi
+  parts+=("${ctx}${used}%${reset}")
 fi
 
 # Join on " · ". Building the separator into a string and using ${parts[*]}

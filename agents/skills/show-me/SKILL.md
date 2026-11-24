@@ -1,9 +1,11 @@
 ---
 name: show-me
-description: Help the user understand the current topic visually with concise diagrams, code-shape sketches, and focused HTML artifacts.
+description: "Explains the current topic visually: diagrams, code-shape sketches, focused HTML pages. Use when the user asks to see how something works, or asks for an ELI5."
 ---
 
 Help the user understand the current topic of conversation visually. Skip the preamble and keep prose brief. Pick the smallest view that makes the key point clear.
+
+Done means one or two views next to short text answer the user's question.
 
 For an explicit ELI5 request or an accessible conceptual explainer, use [simple-explanation guidance](references/simple-explanations.md). Load its page-design reference only for a standalone HTML artifact.
 
@@ -116,7 +118,7 @@ function expandSkill(command: string): string {
 }
 ```
 
-- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file — a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components; use real labels and data; support desktop and mobile. Then open it for the user:
+- For a visual UI, layout, state comparison, or concept too dense for Mermaid, write one focused HTML file: a diagram, an infographic, or a short slide deck, whichever fits the point. Match the product's colors, type, spacing, and components. Use real labels and data, and support desktop and mobile. Then open it for the user:
 
 ```
 Open path/to/show-me-{description}.html with the host's available browser-opening capability.

@@ -6,12 +6,14 @@ Every candidate finding passes through this protocol before it may be reported. 
 
 Attempt to disprove the candidate before gathering any more evidence for it.
 
-Run refutation on the other model family, because a refuter from the finder's family shares its blind spots. Send all candidates in one headless call with only the candidates, the scope, and this protocol. The finder's reasoning stays behind.
+Hand all candidates to a fresh `reviewer` specialist that did not find them, with only the candidates, the scope, and this protocol. The finder's reasoning stays behind. Without specialist support, run refutation as its own pass.
+
+With `--cross-model`, run refutation on the other model family instead, because a refuter from the finder's family shares its blind spots. Send all candidates in one headless call. The flag is the user's opt-in, because the call sends the code to that model's vendor.
 
 - From a Claude host, use Codex: `codex exec -s read-only -C <repo> -o <file> "<prompt>"`.
-- From a Codex host, use Claude: `claude -p "<prompt>"`.
+- From a Codex host, use a Claude model through `claude -p`: `claude -p --permission-mode plan "<prompt>"`.
 
-A candidate that only the `--cross-model` finder raised already comes from the other family, so refute it on the host family instead, through the fallback below. The prompt tells the refuter not to edit, create, or delete files. Ask for one verdict per candidate with the kill evidence or the reason none held. The call takes one to several minutes, so start it as soon as the candidate pool is final. If the CLI is missing or fails, say so under Checks and Limits and fall back: hand each candidate to a fresh reviewer specialist when the host supports one, or else run refutation as its own pass. Re-read the raw files, not your notes, and argue the other side.
+A candidate that only the `--cross-model` finder raised already comes from the other family, so refute it with the fresh specialist instead. The prompt tells the refuter not to edit, create, or delete files. Ask for one verdict per candidate with the kill evidence or the reason none held. A headless call takes one to several minutes, so start it as soon as the candidate pool is final. If the CLI is missing or fails, say so under Checks and Limits and fall back to the fresh specialist. Re-read the raw files, not your notes, and argue the other side.
 
 For each candidate, hunt for the evidence that would kill it:
 

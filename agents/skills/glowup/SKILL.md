@@ -1,6 +1,6 @@
 ---
 name: glowup
-description: Glows up a prompt. Core mode by default; pro mode asks what an expert would do, then rewrites to it or redoes work. Use for "glowup", "improve this prompt".
+description: Improves a prompt so it says what the user meant. Use for "improve/tighten this prompt" or "glowup". Say "pro" for an expert rewrite.
 ---
 
 # Glowup

@@ -11,19 +11,19 @@ Done means the intended changes are committed, hooks ran, no unrelated file was 
 
 ## NEVER
 
-- Do not commit changes that aren't yours or aren't in scope. A `/commit` from the user needs no confirmation round, and your own completed work is committable under the repo default; a skill routing here on its own authorizes neither.
+- Do not commit changes that aren't yours or aren't in scope. An explicit commit request needs no confirmation. Your own completed work is committable per AGENTS.md (Committing). A skill routing here on its own authorizes neither.
 - Do not push, fetch, or pull.
-- Do not switch or create a branch. "Commit" means the current branch, and `main` is a normal branch here.
+- Do not switch or create a branch. "Commit" means the current branch. When it is `main` or another protected branch, commit there, then suggest a feature branch, or `ship`, which moves the commits to one.
 - Do not blanket-stage with `git add .` or `git add -A`.
 - Do not stage secrets, credentials, environment files, large binaries, or an unexplained untracked tree.
-- Do not skip hooks or add AI attribution.
+- Do not skip hooks, or add AI attribution unless the repository asks for it.
 - Do not assume every dirty file belongs to this request.
 
 ## Scope Gate
 
 1. Read repository instructions and run `git status --short`, unstaged and staged diffs, the current branch, and recent commit subjects.
 2. Resolve the intended files from the user's request and this task's edits. Preserve unrelated pre-existing changes. When nothing in scope is changed, say so and stop.
-3. Commit on the current branch. When the user wants the work somewhere else they will say so, for example "check out a branch and commit". Do not offer a branch move unprompted.
+3. Commit on the current branch. When the user wants the work somewhere else they will say so, for example "check out a branch and commit".
 4. If the tree holds changes you did not make and scope is unclear, show the groups and ask which belong. This is the only pause this skill makes on its own.
 5. If `HEAD` is detached, or a merge, rebase, cherry-pick, or revert is in progress, stop and report that state. A commit there does not land on "the current branch".
 
@@ -39,7 +39,7 @@ Done means the intended changes are committed, hooks ran, no unrelated file was 
 
 Match the repository's convention from recent commit subjects: scope format, capitalization, and length. When none exists, use `type(scope): description`:
 
-- One line under 72 characters. No body, no bullets.
+- Subject under 72 characters. Add a short body only for a reason the diff does not show, and a `BREAKING CHANGE:` footer when the change breaks a public interface.
 - Scope is optional. Use it when it names the area a reader would look for.
 - Imperative mood: "add", not "added". Lowercase description unless it starts with a proper noun. No trailing period.
 - Keep wording the user supplied for the message.

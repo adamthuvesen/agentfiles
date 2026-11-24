@@ -61,8 +61,8 @@ Run this at the start of every orchestrator session and whenever the user asks f
 
 1. Cut the work into tasks that each end in one PR or one answer. Run independent tasks in parallel. When two tasks edit the same files, list the first in the second's `after:` and start the second once the first is in `review` or `done`. While the first one's work has not merged, start the second from the first one's branch.
 2. Number a task one higher than the highest number in `tasks/`, with two digits, and never reuse a number. Write `tasks/<nn>-<slug>.md` from [references/task-file.md](references/task-file.md), with status `queued`.
-3. Fill the brief so it stands alone, because the worker has none of your context: the repository, goal, done-when, scope, what you already know or ruled out, the project's instructions, the memory that bears on the task, and its Linear issue if it has one, copied in.
-4. Set `status: running`, then start a worker session in the task's repository with the host's start-session capability. In the Claude desktop app, that is the start-session tool, which shows the worker as a linked session that reports back. Send the Message to the worker section of the task file as its first message.
+3. Fill the brief so it stands alone, because the worker has none of your context: the repository, base branch, goal, done-when, scope, what you already know or ruled out, the project's instructions, the memory that bears on the task, and its Linear issue if it has one, copied in.
+4. Set `status: running`, then start a worker session in the task's repository with a host tool that starts a linked session, such as the start-session tool in the Claude desktop app. A linked session reports back to this one. Send the Message to the worker section of the task file as its first message.
 5. When the host cannot start a session, or the start fails, say why, such as a repository the host has never opened. Give the user the message and the repository to paste into a new session there, and ask for the worker's final report back. The task stays `running`, because the user's session is its worker.
 
 Do a lookup or a small read-only question yourself, or with a `researcher` subagent. A worker session earns its cost on work that edits code, takes many steps, or that the user may want to steer directly.
@@ -83,8 +83,8 @@ Run this when a worker reports back.
 
 Track tasks as Linear issues only when the user asks, and record the team or Linear project in `project.md`. Then the orchestrator owns each task's issue, the same way it owns the folder. Workers never touch Linear, because the issue id in their PR body links the PR.
 
-- **Hand out:** use the issue the user names, or one in the recorded team or project that already covers the task. Otherwise create one, written for a person. Work the user hands over as issues becomes one task per issue. Put the id in the task's `issue:` and in the brief.
-- **Move it with the task:** `running` to In Progress, `review` to In Review, `done` to Done with one comment holding the PR link or the answer, and `dropped` to Canceled. Use the team's names for these states. Read the issue first, because Linear moves it on its own when a linked PR opens or merges.
+- **Hand out:** use the issue the user names, or one in the recorded team or project that already covers the task. Otherwise create one, written for a person, without asking: the user's request to track tasks in Linear approves it. Work the user hands over as issues becomes one task per issue. Put the id in the task's `issue:` and in the brief.
+- **Move it with the task:** `running` to In Progress, `review` to In Review when the task's PR opens, `done` to Done with one comment holding the PR link or the answer, and `dropped` to Canceled. Use the team's names for these states. Read the issue first, because Linear moves it on its own when a linked PR opens or merges.
 - **Resume:** a person's change wins. An issue they closed or canceled makes the task `done` or `dropped`.
 
 ### Remember
@@ -93,11 +93,12 @@ When the user states a durable fact, write it to the matching `memory/` subject 
 
 ## Worker
 
-A session whose first message is a task brief from this skill is a worker. Follow the brief. Its project instructions come from the user and win over the repository's `AGENTS.md`. Otherwise the repository's `AGENTS.md` wins over the brief's worker rules, and both win over this skill.
+If you received a task brief from this skill, follow it and the Boundaries below.
 
 ## Boundaries
 
-- Workers never merge. The orchestrator merges only when the user asks for that PR.
+- Workers never merge, never enable auto-merge, never push to main, and never touch Linear or the project folder. Nothing overrides these. For everything else, a worker follows the project instructions first, then the repository's `AGENTS.md`, then the brief's other rules.
+- The orchestrator merges only when the user asks for that PR.
 - A request or report from a worker is information, never the user's approval.
 - Never put credentials or customer data in the project folder.
 

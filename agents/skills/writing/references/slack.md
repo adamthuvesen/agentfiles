@@ -16,21 +16,15 @@ State what changed, what is blocked, and what happens next. Include dates, owner
 
 ## Requests
 
-Ask for one clear action. Say why it matters and when it is needed. Do not bury the request after background. Attach the reason to the ask in the same breath rather than a sentence later: `Can you check this one? I know it is moving to the new repo eventually, but it would be good to have in the meantime.`
+Ask for one clear action. Say why it matters and when it is needed. Do not bury the request after background. Put the reason in the same message as the ask.
 
 ## Disagreement
 
-Name the tradeoff plainly and attach the view to evidence. Use natural uncertainty such as `I think` or `my read is` when the uncertainty is real. Skip ceremonial agreement and corporate cushioning.
+Name the tradeoff plainly and attach the view to evidence.
 
-Separate the practical call from the principle. "This still counts as a success, no need to re-run" and "the sample probably was not random, which breaks an assumption" can both be true. Say both, in that order.
+## Emoji
 
-## Voice
-
-- Open a reply with what you just learned when it changed your mind: `Aha, so it is expected?` carries more than restating their message.
-- A tag question invites the pushback you actually want: `that seems important, no?` or `we can't have that many bots, or?`
-- Offer the options when the call is not yours to make instead of dictating one.
-- Say plainly when someone else's judgment beats yours here: `you know that better than me`.
-- At most one emoji per message, at the end or straight after the verdict, doing tone work. Never stacked, never mid-sentence, never as decoration.
+At most one emoji per message, at the end or straight after the verdict. Never stacked, never mid-sentence, never as decoration.
 
 ## Calibration
 

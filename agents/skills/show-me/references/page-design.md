@@ -33,6 +33,8 @@ Use this design reference when creating a standalone simple-explanation page. Ad
 
 ## Design System
 
+Match the product's colors, type and spacing when there is a product style. Use this palette only when there is none.
+
 ```
 Background:       #0f172a (dark slate)
 Surface:          #1e293b (cards)
@@ -55,4 +57,4 @@ For code-focused ELI5s, include syntax-highlighted code blocks using `<pre><code
 inline styles. Map each line of code back to the analogy.
 
 Adapt the hero gradient to match the topic: green tones for nature/biology, blue for tech,
-purple for abstract concepts. Keep the rest of the design system consistent.
+purple for abstract concepts. Keep the rest of the palette consistent.
