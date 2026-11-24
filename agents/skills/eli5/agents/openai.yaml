@@ -1,0 +1,6 @@
+interface:
+  display_name: "ELI5"
+  short_description: "Explain concepts simply at the requested depth"
+  default_prompt: "Use $eli5 to explain this with a concrete example or analogy and clear limits. Use the smallest helpful format."
+policy:
+  allow_implicit_invocation: false

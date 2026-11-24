@@ -19,7 +19,7 @@ Route away when the request is not an active failure: a read-only defect scan wi
 - Do not treat correlation, a pattern match, or a successful retry as root-cause proof. An intermittent failure that passes on retry stays open.
 - Do not change several independent variables in one diagnostic step.
 - Do not patch the symptom. The fix acts on the proven cause, and verification shows the causal chain broken, not the symptom hidden.
-- Do not widen the task into proactive cleanup; use `review` separately.
+- Do not widen the task into proactive cleanup; use `review` or `simplify` separately.
 
 ## Investigate
 

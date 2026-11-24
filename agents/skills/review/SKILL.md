@@ -1,11 +1,11 @@
 ---
 name: review
-description: "Reviews local diffs, branches, named code, or a GitHub PR for demonstrated defects; --full audits a codebase."
+description: "Reviews local diffs, branches, named code, or a GitHub PR for demonstrated defects; --full audits a codebase. Behavior-preserving cleanup: simplify."
 ---
 
 # Review
 
-Review the scope in the user's request without editing the code. Findings are the deliverable. Fixes are a separate implementation task, or `debug` when the cause is unknown. Every review also runs the [simplify check](#simplify-check).
+Review the scope in the user's request without editing the code. Findings are the deliverable. Fixes are a separate implementation task, or `debug` when the cause is unknown. Every review also runs the [simplify check](#simplify-check). Broader cleanup belongs in `simplify`.
 
 Done means every reported finding survived verification and carries an exact location, impact, evidence, and a concrete fix direction, counts match, and the response states what was checked and what was not.
 

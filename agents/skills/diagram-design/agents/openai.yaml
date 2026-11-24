@@ -1,0 +1,4 @@
+interface:
+  display_name: "Diagram Design"
+  short_description: "Create editorial HTML/SVG diagrams in 44 visual types"
+  default_prompt: "Use $diagram-design to create a diagram for this request and check it against the style guide."

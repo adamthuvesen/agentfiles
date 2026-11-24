@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ticket"
+  short_description: "Linear issue to merged PR and closed ticket"
+  default_prompt: "Use $ticket to take this Linear issue through to Done."
