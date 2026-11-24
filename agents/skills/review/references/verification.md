@@ -8,8 +8,8 @@ Attempt to disprove the candidate before gathering any more evidence for it.
 
 Run refutation on the other model family, because a refuter from the finder's family shares its blind spots. Send all candidates in one headless call with only the candidates, the scope, and this protocol. The finder's reasoning stays behind.
 
-- From a Claude host, use Codex: `codex exec -s read-only -m gpt-6-astra -c model_reasoning_effort=high -C <repo> -o <file> "<prompt>"`.
-- From a Codex host, use Claude Opus 5.5: `claude -p --model claude-opus-5-5 "<prompt>"`.
+- From a Claude host, use Codex: `codex exec -s read-only -C <repo> -o <file> "<prompt>"`.
+- From a Codex host, use Claude: `claude -p "<prompt>"`.
 
 A candidate that only the `--cross-model` finder raised already comes from the other family, so refute it on the host family instead, through the fallback below. The prompt tells the refuter not to edit, create, or delete files. Ask for one verdict per candidate with the kill evidence or the reason none held. The call takes one to several minutes, so start it as soon as the candidate pool is final. If the CLI is missing or fails, say so under Checks and Limits and fall back: hand each candidate to a fresh reviewer specialist when the host supports one, or else run refutation as its own pass. Re-read the raw files, not your notes, and argue the other side.
 

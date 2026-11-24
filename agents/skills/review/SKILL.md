@@ -78,8 +78,8 @@ When the host supports parallel reviewer specialists and the scope is large or t
 
 With `--cross-model`, also run one finder on a different model family through its headless CLI, because same-family finders share blind spots. Start it in the background before the lens passes. It takes about two minutes.
 
-- From a Claude host: `codex exec -s read-only -m gpt-6.1-sol -c model_reasoning_effort=high -C <repo> -o <file> "<prompt>"`.
-- From any other host: `claude -p --model claude-opus-5-5 "<prompt>"`.
+- From a Claude host: `codex exec -s read-only -C <repo> -o <file> "<prompt>"`.
+- From any other host: `claude -p "<prompt>"`.
 
 The prompt is this text, then the scope. Do not add the lens references or your own candidates. On the review bench, this prompt found defects that the lens passes missed, and the finder must stay independent.
 

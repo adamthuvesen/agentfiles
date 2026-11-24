@@ -1,8 +1,19 @@
 # agentfiles
 
-My instructions, subagents, and skills for AI coding agents. They work in Claude Code, Codex, Cursor, OpenCode, and Grok.
+Shared instructions, subagents, and skills for AI coding agents. They work in Claude Code, Codex, and Cursor.
 
-This repo is exported from my private dotfiles. Work-specific rules, MCP wiring, secrets, and machine setup stay private. Open issues here, but expect changes to land through the next export, not through merged PRs.
+They are written for shared team repositories: every change goes through a pull request, and a person approves anything that merges, deploys, or leaves your machine. A repository's own `AGENTS.md` always wins over these defaults.
+
+This repo is generated from a private source. Open issues here, but expect changes to land through the next export, not through merged PRs.
+
+## What the agent does on its own
+
+| Without asking | Only when you ask | Never |
+|---|---|---|
+| Read code, logs, and data | Merge a PR or turn on auto-merge | Merge with `--admin` or skip required approvals |
+| Edit files, run checks, commit on a feature branch | Mark a draft ready, delete a remote branch | Push to `main`, or force-push a shared branch |
+| Push its branch and open a PR, when you ask it to ship | Write to production, send messages as you, spend money | Commit secrets or skip Git hooks |
+| Fix CI and answer review comments, when you ask it to babysit | | |
 
 ## What is here
 
@@ -11,7 +22,7 @@ This repo is exported from my private dotfiles. Work-specific rules, MCP wiring,
 | `agents/AGENTS.md` | Global instructions every agent reads first: tone, writing rules, principles, working method, delegation, boundaries, memory. |
 | `agents/agents/` | Four subagents: `researcher` (evidence), `implementer` (bounded writes), `reviewer` (diff review), `advisor` (judgment calls). |
 | `agents/skills/` | Skills for the daily loop. See the list below. |
-| `agents/SKILL-TEMPLATE.md` | How I write a skill: layout, frontmatter, and evals. |
+| `agents/SKILL-TEMPLATE.md` | How to write a skill: layout, frontmatter, and evals. |
 | `claude/statusline-command.sh` | Claude Code status line. |
 | `claude/mods/` | Claude Code mods. See the list below. |
 
@@ -54,11 +65,13 @@ Install the skills for every supported agent with the [skills CLI](https://githu
 npx skills add adamthuvesen/agentfiles -g
 ```
 
-Use the instructions and subagents as a starting point, not as a drop-in. `agents/AGENTS.md` is written for me: it names me, my stack, and my merge habits. Copy it to `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or your tool's global instructions file, and then edit it.
+Copy `agents/AGENTS.md` to your tool's global instructions file: `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or Cursor's user rules. Copy `agents/agents/*.md` to `~/.claude/agents/` to use the subagents in Claude Code. Each one carries only `name` and `description` frontmatter, so it uses your default model.
 
-Copy `agents/agents/*.md` to `~/.claude/agents/` to use the subagents in Claude Code. Each one carries only `name` and `description` frontmatter, so it uses your default model.
+## Make it yours
 
-My private repo also projects the subagents into Codex, Cursor, OpenCode, and Grok with per-tool model pins. That installer is not in this repo, so some docs still mention `install.sh`.
+- **Voice.** The Tone section is a plain default. Replace it with how you like an agent to talk to you.
+- **Approvals.** Keep the Boundaries section as it is. To let the agent do more in one session, say so in chat, for example "merge it once it is green". An approval in chat covers that session only.
+- **Repository rules.** Put a repository's own branch, PR and merge rules in its `AGENTS.md`. They win over this file.
 
 ## License
 
