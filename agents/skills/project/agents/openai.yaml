@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project"
+  short_description: "Orchestrate worker sessions with shared project memory"
+  default_prompt: "Use $project to resume this project and report what needs me."

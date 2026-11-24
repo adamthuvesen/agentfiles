@@ -33,6 +33,7 @@ This repo is generated from a private source. Open issues here, but expect chang
 | `commit` | Make atomic conventional commits from an explicit set of changes. |
 | `ship` | Commit, push, and open a PR. Babysit mode owns the PR through merge. |
 | `ticket` | Take a Linear issue from read or create through plan, PR, merge, and Done. |
+| `project` | Run a project across sessions: an orchestrator hands tasks to worker sessions and keeps shared instructions and memory. |
 | `review` | Review a diff, branch, or PR for demonstrated defects. |
 | `simplify` | Simplify working code without changing behavior. |
 | `debug` | Find the root cause of a bug and fix it. |
