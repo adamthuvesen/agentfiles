@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plan"
+  short_description: "Implementation-ready plans with files and checks"
+  default_prompt: "Use $plan to produce an implementation-ready plan."

@@ -1,0 +1,6 @@
+{
+  "name": "session-band",
+  "version": "0.1.0",
+  "description": "One dim line above the prompt with the branch's PR state.",
+  "types": "./types/index.d.ts"
+}

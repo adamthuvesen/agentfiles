@@ -1,0 +1,4 @@
+interface:
+  display_name: "Grill"
+  short_description: "Focused interview for material product decisions"
+  default_prompt: "Use $grill to interview me about the material decisions in this request."

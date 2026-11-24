@@ -1,0 +1,4 @@
+interface:
+  display_name: "Domain Modeling"
+  short_description: "Clarify domain terms, relationships, and decisions"
+  default_prompt: "Use $domain-modeling while we work through this terminology."

@@ -1,0 +1,6 @@
+{
+  "name": "pr-cockpit",
+  "version": "0.1.0",
+  "description": "/pr opens a pane with the current branch's PR: checks, unresolved review threads, and buttons that hand fixes to Claude.",
+  "types": "./types/index.d.ts"
+}

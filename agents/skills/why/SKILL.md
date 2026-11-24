@@ -1,6 +1,6 @@
 ---
 name: why
-description: "Finds why code, a threshold, or a decision is the way it is, from git, tickets, docs, chat, telemetry, and data."
+description: "Finds why code, a threshold, or a decision is the way it is, from git, tickets, docs, chat, telemetry, and data. How it works: show-me."
 ---
 
 # Why
@@ -86,7 +86,7 @@ When the question leads to a change of this code, end with a **Preserve / Change
 
 ## Handoff
 
-- How the code works today, not why: explain it directly.
+- How the code works today, not why: explain it directly, or use `show-me` for a visual walkthrough.
 - Choosing between options going forward: gather the evidence with a `researcher`.
 - An active failure to fix: `debug`, which can use this skill's history step for regressions.
 

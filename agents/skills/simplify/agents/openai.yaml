@@ -1,0 +1,4 @@
+interface:
+  display_name: "Simplify"
+  short_description: "Simplify working code without changing behavior"
+  default_prompt: "Use $simplify to make this working code clearer and smaller without changing behavior."
