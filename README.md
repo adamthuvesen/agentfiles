@@ -33,8 +33,6 @@ This repo is exported from my private dotfiles. Work-specific rules, MCP wiring,
 | `domain-modeling` | Settle a repo's domain terms in a glossary and record decisions as ADRs. |
 | `grill` | Get interviewed in rounds until a product or design decision is settled. |
 | `show-me` | Understand the current topic through diagrams, code sketches, and small HTML pages. |
-| `eli5` | Get a concept explained simply. |
-| `diagram-design` | Draw editorial HTML/SVG diagrams in 44 types, or import draw.io, Mermaid, and Excalidraw. |
 | `writing` | Draft or revise prose for docs, PRs, and chat. |
 | `glowup` | Rewrite a prompt the way an expert would. |
 
