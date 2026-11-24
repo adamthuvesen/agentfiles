@@ -12,7 +12,7 @@ Read this only when posting to GitHub with `--post-comment`. The inline report k
 - **Mark nits as optional.** Prefix with `nit:` and say it is fine to leave.
 - **Praise only when specific.** Name what is better, or say nothing.
 - **Say what you did not check.** One sentence at the end of the summary.
-- **No em dashes.** Use a comma, a full stop, or a new sentence.
+- **Follow the repository's comment style.** Without one, prefer short sentences over long dashed clauses.
 
 ## Examples
 

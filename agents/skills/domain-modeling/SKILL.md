@@ -18,21 +18,15 @@ Settle domain terms, relationships, and rules while designing. Done means each r
 
 Keep a useful glossary in place. Create one only when readers need a separate vocabulary reference. Use the repo's format or the [glossary example](references/GLOSSARY-FORMAT.md). Limit the glossary to project terms. Keep specs and implementation notes in the relevant design docs.
 
-Preserve the rationale for decisions that are hard to reverse, surprising without context, and the result of a real tradeoff. Link to the existing rationale or record an ADR. Use the repo's decision record conventions or the [ADR format](references/ADR-FORMAT.md) as a default.
+Preserve the rationale for decisions that are hard to reverse, surprising without context, and the result of a real tradeoff. Link to the existing rationale or record an ADR. Each ADR must pass that three-part test, listed in [references/ADR-FORMAT.md](references/ADR-FORMAT.md#when-to-offer-an-adr). Use the repo's decision record conventions or the [ADR format](references/ADR-FORMAT.md) as a default.
 
 ## Rules for a repo glossary
 
-- **Size.** List only terms an agent could misuse: overloaded words, business definitions, and contract words shared across repos. Never list a term that only restates a code name. Target 8 to 20 terms and 60 lines or fewer. Keep at most about 3 ADRs per repo, 30 lines or fewer each. Each ADR must pass the three-part test.
+- **Size.** List only terms an agent could misuse: overloaded words, business definitions, and contract words shared across repos. Never list a term that only restates a code name.
 - **Accuracy.** Take every definition from the code, the repo docs, or a source the user confirms. Mark a term with no source `unconfirmed` and ask about it. Never guess. Every cited path must exist.
 - **Cross-repo.** The repo that owns a contract defines its term. Other repos list the term with a one-line pointer to the owner.
 - **Name drift.** When a code identifier disagrees with a term, list it under `## Name drift` in the glossary. Rename it later, and only when the drift causes real mistakes.
-- **Upkeep.** The repo's `AGENTS.md` carries this line, word for word:
-
-  > Domain terms are in `GLOSSARY.md` and decisions in `docs/adr/`. A change that adds, renames, or redefines a term, or reverses a decision, updates them in the same commit.
-
-  Until the repo has its first ADR, use the shorter form, so the line cites no missing directory:
-
-  > Domain terms are in `GLOSSARY.md`. A change that adds, renames, or redefines a term updates it in the same commit.
+- **Upkeep.** When the repo's `AGENTS.md` does not say where domain terms and decisions live, suggest one line that names the repo's real paths and asks that a change to a term or a decision updates them in the same commit.
 
 ## Handoff
 

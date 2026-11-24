@@ -2,9 +2,9 @@
 
 Shared instructions, subagents, and skills for AI coding agents. They work in Claude Code, Codex, and Cursor.
 
-They are written for shared team repositories: every change goes through a pull request, and a person approves anything that merges, deploys, or leaves your machine. A repository's own `AGENTS.md` always wins over these defaults.
+They are written for shared team repositories: every change goes through a pull request, and a person approves anything that merges, deploys, or leaves your machine. A repository's own `AGENTS.md` wins over these defaults, except the Never list in `agents/AGENTS.md`, which always holds.
 
-This repo is generated from a private source. Open issues here, but expect changes to land through the next export, not through merged PRs.
+This repo is generated from a private source. Open issues here. Outside PRs are not merged. Changes land through the author's export.
 
 ## What the agent does on its own
 
@@ -12,8 +12,9 @@ This repo is generated from a private source. Open issues here, but expect chang
 |---|---|---|
 | Read code, logs, and data | Merge a PR or turn on auto-merge | Merge with `--admin` or skip required approvals |
 | Edit files, run checks, commit on a feature branch | Mark a draft ready, delete a remote branch | Push to `main`, or force-push a shared branch |
-| Push its branch and open a PR, when you ask it to ship | Write to production, send messages as you, spend money | Commit secrets or skip Git hooks |
-| Fix CI and answer review comments, when you ask it to babysit | | |
+| | Write to production, send messages as you, spend money | Commit secrets or skip Git hooks |
+
+When you ask it to ship, it pushes its branch and opens a PR. When you ask it to babysit that PR, it fixes CI and answers review comments.
 
 ## What is here
 
@@ -22,17 +23,16 @@ This repo is generated from a private source. Open issues here, but expect chang
 | `agents/AGENTS.md` | Global instructions every agent reads first: tone, writing rules, principles, working method, delegation, boundaries, memory. |
 | `agents/agents/` | Four subagents: `researcher` (evidence), `implementer` (bounded writes), `reviewer` (diff review), `advisor` (judgment calls). |
 | `agents/skills/` | Skills for the daily loop. See the list below. |
-| `agents/SKILL-TEMPLATE.md` | How to write a skill: layout, frontmatter, and evals. |
+| `agents/SKILL-TEMPLATE.md` | How to write a skill: layout and frontmatter. |
 | `claude/statusline-command.sh` | Claude Code status line. |
-| `claude/mods/` | Claude Code mods. See the list below. |
 
 ## Skills
 
 | Skill | Use it to |
 |---|---|
 | `commit` | Make atomic conventional commits from an explicit set of changes. |
-| `ship` | Commit, push, and open a PR. Babysit mode owns the PR through merge. |
-| `ticket` | Take a Linear issue from read or create through plan, PR, merge, and Done. |
+| `ship` | Commit, push, and open a PR. Babysit mode takes the PR to ready to merge: green CI and every comment handled. It merges only when you ask. |
+| `ticket` | Take a Linear issue from read or create through plan and a ready-to-merge PR. It merges and closes the issue when you ask. |
 | `project` | Run a project across sessions: an orchestrator hands tasks to worker sessions and keeps shared instructions and memory. |
 | `review` | Review a diff, branch, or PR for demonstrated defects. |
 | `simplify` | Simplify working code without changing behavior. |
@@ -48,16 +48,6 @@ This repo is generated from a private source. Open issues here, but expect chang
 | `writing` | Draft or revise prose for docs, PRs, and chat. |
 | `glowup` | Rewrite a prompt the way an expert would. |
 
-## Mods
-
-| Mod | What it does |
-|---|---|
-| `context-bar` | Keeps a context-window bar above the prompt. |
-| `subagent-ledger` | Shows each subagent's status, duration, and tokens live. |
-| `session-band` | Shows the current repo, branch, and PR checks in a band above the prompt. |
-| `pr-cockpit` | Keeps a pane with the current branch's PR: checks, review state, and open threads. |
-| `desk-notify` | Sends a macOS notification when a turn needs you or a long turn finishes. Needs `terminal-notifier`. |
-
 ## Install
 
 Install the skills for every supported agent with the [skills CLI](https://github.com/vercel-labs/skills):
@@ -66,13 +56,21 @@ Install the skills for every supported agent with the [skills CLI](https://githu
 npx skills add adamthuvesen/agentfiles -g
 ```
 
-Copy `agents/AGENTS.md` to your tool's global instructions file: `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or Cursor's user rules. Copy `agents/agents/*.md` to `~/.claude/agents/` to use the subagents in Claude Code. Each one carries only `name` and `description` frontmatter, so it uses your default model.
+Copy `agents/AGENTS.md` to your tool's global instructions file: `~/.claude/CLAUDE.md` (Claude Code), `~/.codex/AGENTS.md` (Codex), or Cursor's user rules. The subagents are for Claude Code: copy `agents/agents/*.md` to `~/.claude/agents/`. Each one carries only `name` and `description` frontmatter, so it uses your default model. The files use Claude Code's format. In other clients, `AGENTS.md` tells the agent to start a fresh subagent or session with the subagent file's body as its brief, from `https://github.com/adamthuvesen/agentfiles/blob/main/agents/agents/<name>.md`.
+
+The status line `claude/statusline-command.sh` needs `jq`. Copy it to `~/.claude/statusline-command.sh` and add this to `~/.claude/settings.json`:
+
+```json
+"statusLine": {"type": "command", "command": "~/.claude/statusline-command.sh"}
+```
+
+To remove it, delete the `statusLine` key.
 
 ## Make it yours
 
 - **Voice.** The Tone section is a plain default. Replace it with how you like an agent to talk to you.
-- **Approvals.** Keep the Boundaries section as it is. To let the agent do more in one session, say so in chat, for example "merge it once it is green". An approval in chat covers that session only.
-- **Repository rules.** Put a repository's own branch, PR and merge rules in its `AGENTS.md`. They win over this file.
+- **Approvals.** Keep the Boundaries section as it is. To let the agent do more in one session, say so in chat, for example "merge it once it is ready to merge". An approval in chat covers that session only.
+- **Repository rules.** Put a repository's own branch, PR and merge rules in its `AGENTS.md`. They win over this file, except its Never list.
 
 ## License
 

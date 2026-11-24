@@ -20,6 +20,7 @@ Include only sections that change how this task is performed. Omit empty guardra
 ## Portability
 
 - Keep canonical `SKILL.md` frontmatter to `name` and `description`. Put host UI or invocation metadata in host-specific sidecars or projections
+- The optional `agents/openai.yaml` sidecar holds Codex UI metadata
 - Refer to the user's request instead of relying on a host argument placeholder
 - Use capability language and the `researcher`, `implementer`, or `reviewer` specialist when relevant, and avoid tool-specific helper names
 - If current external facts matter, require primary sources and a graceful unavailable-source path
@@ -31,8 +32,8 @@ The description is a **context pointer**: its wording, not the body's quality, d
 - **Concrete cues.** Prefer concise wording that has worked in practice. A leading word can clarify behavior, but stronger pressure language is not a substitute for a clear instruction. Add emphasis only to a specific instruction that is demonstrably skipped.
 - **Prompt the positive.** State the target behavior directly. Reserve prohibitions for hard boundaries and pair them with the safe alternative.
 - **Completion criteria.** Make the Done line observable and sufficient for the requested outcome. Internal planning and review should continue authorized work without adding approval gates.
-- **Disclose by branch.** Inline what every run needs; push what only some paths reach into `references/` behind a pointer. A buried step turns compliance into a coin flip.
-- **Prune to what changes behavior.** Delete any sentence the model already obeys by default — the whole sentence, not words from it. Document only what the environment cannot answer: the unwritten convention, the reason behind a choice, the gotcha no config confesses. Restating `--help`, config, or layout is a cache that goes stale.
+- **Disclose by branch.** Inline what every run needs. Push what only some paths reach into `references/` behind a pointer. A buried step turns compliance into a coin flip.
+- **Prune to what changes behavior.** Delete any sentence the model already obeys by default. Delete the whole sentence, not words from it. Document only what the environment cannot answer: the unwritten convention, the reason behind a choice, the gotcha no config confesses. Restating `--help`, config, or layout is a cache that goes stale.
 
 ## Where Skills Live
 
@@ -40,9 +41,9 @@ The description is a **context pointer**: its wording, not the body's quality, d
 
 **Per-repo skills** follow agents.md plus the Agent Skills standard:
 
-- `AGENTS.md` at the repo root is the agent entry point. Do not add a `CLAUDE.md`: Claude Code loads `AGENTS.md` itself when a repo has none.
+- `AGENTS.md` at the repo root is the agent entry point. Claude Code reads `CLAUDE.md`. A `CLAUDE.md` holding only `@AGENTS.md` imports it.
 - Skills live in `.agents/skills/`, the cross-client canonical path for Claude, Codex, and Cursor, with a `.claude/skills` symlink for Claude discovery.
-- Docs live in `docs/`, read by humans and agents alike, linked from `AGENTS.md`. There is no required human-vs-agent split. `.agents/docs/` is optional and earns its place only in a skill-bearing repo, for progressive-disclosure docs beside the skills. A repo with no skills puts everything in `docs/`.
+- Docs live in `docs/`, read by humans and agents alike, linked from `AGENTS.md`. There is no required human-vs-agent split.
 
 **Symlink trap:** never run project-scope `npx skills add -a claude-code` in a repo whose `.claude/skills` is a whole-directory symlink to `../.agents/skills`. The CLI writes through the symlink into the canonical directory. Manage per-repo skills by hand there.
 

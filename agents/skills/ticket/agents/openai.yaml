@@ -1,4 +1,4 @@
 interface:
   display_name: "Ticket"
-  short_description: "Linear issue to merged PR and closed ticket"
-  default_prompt: "Use $ticket to take this Linear issue through to Done."
+  short_description: "Linear issue to a ready-to-merge PR"
+  default_prompt: "Use $ticket to take this Linear issue to a ready-to-merge PR."

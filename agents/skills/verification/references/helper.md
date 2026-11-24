@@ -38,7 +38,7 @@ SMOKE = "import"
 
 - **paths** are globs. A change to files every drive depends on (the lockfile, shared config, the helper itself) selects all drives.
 - **run** starts from a clean baseline, drives the real entry point, and asserts the user-visible result: rendered text, exit code, file contents, rows. A status code alone is not a result.
-- Give each drive its own timeout, and keep the sum of all drives under 60 seconds.
+- Give each drive its own timeout, and keep the sum of all drives within the time budget, 60 seconds by default.
 
 ## Isolation
 
@@ -47,7 +47,7 @@ The helper builds every child environment from one definition, as data, never by
 - a temp HOME and XDG directories, data directories, and config paths for the app
 - a free loopback port for each server it starts
 - the app's own switches for external effects (network calls, telemetry, schedulers) set to off
-- for a target with machine-global effects, a tripwire directory first on `PATH` whose stubs (`launchctl`, `defaults`, `brew`, `security`, `op`, `crontab`) log the call and exit non-zero. The run fails when the log is not empty.
+- for a target with machine-global effects, a tripwire directory first on `PATH` whose stubs (`launchctl`, `defaults`, `brew`, `security`, `crontab`, your secret manager's CLI) log the call and exit non-zero. The run fails when the log is not empty.
 
 Before the first drive, a preflight check confirms that the build is this checkout (`--version` against `git rev-parse HEAD`, a build-info route, or a fingerprint of the tracked diff), that every target is on the declared allowlist, and that the switches are set. It exits with the reason when any check fails. Start each server in its own process group and stop that group on exit.
 
@@ -71,7 +71,7 @@ Do not list the drives in SKILL.md. `verify list` is the one home for them.
 ## Wiring
 
 - Write `.agents/skills/verify-<app>/`. For Claude, make `.claude/skills` a relative symlink to `../.agents/skills` when `.claude/skills` does not exist. When it is a real directory, add a per-skill symlink instead.
-- Add a `just verify` recipe (or the repo's runner equivalent) that calls the helper with its arguments.
-- In AGENTS.md, add one line: "Prove changes with `just verify` (`verify-<app>` skill at `<path>`)." Where the repo has an `## Enforced Rules` table, add a row for the control, citing the helper's control function.
+- Add a `<runner> verify` task that calls the helper with its arguments.
+- In AGENTS.md, add one line: "Prove changes with `<runner> verify` (`verify-<app>` skill at `<path>`)."
 - Add `.verify/` to `.gitignore`.
 - CI runs `verify all` and `verify control` in the verify job when they need no secrets or paid services. Where a drive needs a local-only tool, CI skips that drive by name and says so.

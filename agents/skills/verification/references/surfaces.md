@@ -68,10 +68,10 @@ An LLM feature lives inside another surface. Take launch, identity, inventory, a
 ## Training Job
 
 - **Launch and identity.** The real entrypoint, run locally on CPU with the repo's smallest config: a tiny model, a few batches, 2 to 3 steps. Identity is the checkout fingerprint.
-- **Inventory.** The launch entrypoints (Modal functions, CLI commands, config files).
-- **Drive.** Run the steps and assert finite, falling loss and a checkpoint that saves and reloads. Then resolve the paid launch plan (config, image, GPU, budget) without launching, and assert that it stops at the `--approved` gate.
+- **Inventory.** The launch entrypoints (cloud job runner functions, CLI commands, config files).
+- **Drive.** Run the steps and assert finite, falling loss and a checkpoint that saves and reloads. Then resolve the paid launch plan (config, image, GPU, budget) and assert that the drive stops before it launches.
 - **Observe.** Metrics, the checkpoint files, and the resolved launch plan.
-- **Isolate and reset.** A temp output and cache directory per run, offline model and dataset fixtures, and the tracking client (Weights & Biases, Modal) switched off.
+- **Isolate and reset.** A temp output and cache directory per run, offline model and dataset fixtures, and the clients for an experiment tracker or a cloud job runner switched off.
 - **Refuse.** Any drive that reaches a GPU, a paid API, or a remote volume.
 - **Control.** Assert a loss threshold the tiny run does not reach, or a launch plan field it does not resolve.
 

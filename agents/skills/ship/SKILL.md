@@ -11,16 +11,16 @@ Done in PR mode means the intended changes are committed, the remote feature bra
 
 ## NEVER
 
-- Do not treat automatic skill loading or code readiness as approval. An explicit request to ship, push or open a PR approves the whole chain: branch, commits, push and PR. Do not ask again inside it.
-- Never push to `main`, `master` or another protected branch. Every change goes through a PR. When the user asks for a direct push, say that this skill ships through PRs and stop.
+- Do not treat automatic skill loading or code readiness as approval. An explicit request to ship, push or open a PR approves the whole chain: branch, commits, push and PR. A `ticket` request, or a project task brief, counts as the ship request. Do not ask again inside it.
+- Never push to `main`, `master` or another protected branch. Every change goes through a PR. This holds even when the repository's `AGENTS.md` allows direct pushes. When the user asks for a direct push, say that this skill ships through PRs and stop.
 - Never merge, enable auto-merge, mark a draft ready, or delete a remote branch unless the user asks for that action on this PR. Never use `--admin`.
 - Never force-push a branch someone else may have pulled. Tidying your own unpushed commits is fine.
 - Never bypass the repository's hooks, or add AI attribution unless the repository asks for it.
 - Do not blanket-stage, include unrelated dirty files, or stage secrets, environment files, unexplained binaries or an unreviewed untracked tree.
-- Never push a branch whose name restates the prompt (`can-you-fix-the-thing`) or carries a tool-generated slug. Rename it first.
+- Never push a branch whose name restates the prompt (`can-you-fix-the-thing`) or carries a tool-generated slug. Rename it first. An issue id is meaningful, so a `ticket` branch such as `feat/eng-142-json-stats` stays.
 - Do not create a duplicate PR for a branch that already has one.
 - Do not hide failed or unrun checks behind a positive summary.
-- Never push a commit no review has read. A fix for a review finding, a failing check or a PR comment goes through the review step again before it is pushed.
+- Never push a commit no review has read, unless the user waived review. A fix for a review finding, a failing check or a PR comment goes through the review step again before it is pushed. A fix for a mechanical check failure, such as format, lint or a typo, needs no full review. Read its diff before you push it.
 - Do not wrap the ship report in a fenced code block. Write it as markdown with a clickable `[#n](url)` PR line.
 
 ## Preflight
@@ -31,8 +31,8 @@ Before a write or network change:
 2. Inspect status, staged and unstaged diffs, the current branch, remotes, upstream divergence, recent commits and the base branch.
 3. Resolve the files and commits that belong to this request. If several dirty-tree groups remain and the user did not authorize all of them, ask which belong. When there is nothing in scope, say so and stop.
 4. Confirm `gh` is installed and authenticated. Check whether the current branch already has a PR, and reuse it.
-5. When on `main` or `master`, create a feature branch at `HEAD`. When local `main` is ahead of its remote, move those commits to the branch and return local `main` to the remote ref (`git branch -f main origin/main`).
-6. Name the branch by the repository's branch rule, exactly as written. Otherwise use `<type>/<short-description>`, where the type matches the primary commit's Conventional Commit type and the description names the change in two to four words. Derive it from the diff you ship, not from the request.
+5. When on `main` or `master`, create a feature branch at `HEAD`. When local `main` is ahead of its remote, fetch the remote, run `git switch -c <branch>` so the commits move with it, then return the base to its remote ref with `git branch -f <base> <remote>/<base>`.
+6. Name the branch by the repository's branch rule, exactly as written. Otherwise use `<type>/<short-description>`, where the type matches the primary commit's Conventional Commit type and the description names the change in two to four words. Derive it from the diff you ship, not from the request. A branch named `<type>/<issue-id>-<two-to-four-words>`, as `ticket` creates it, already meets this rule. Keep it.
 
 ## Modes
 
@@ -43,7 +43,7 @@ Babysit authorizes follow-up commits and pushes to the PR's branch, replies on i
 
 ## PR Mode
 
-Every PR title uses a Conventional Commit prefix, `<type>: <summary>` or `<type>(<scope>): <summary>`, under 72 characters. Keep a title the user supplied and add the prefix when it is missing. Follow the repository's extra rules, such as a scope list or casing.
+Every PR title uses the repository's title format. When the repository has none, use a Conventional Commit prefix, `<type>: <summary>` or `<type>(<scope>): <summary>`, under 72 characters. Keep a title the user supplied and add the prefix when it is missing.
 
 1. Commit each concern atomically with the `commit` skill's staging, hook and message rules.
 2. Run the repository's checks for the change. If a required check cannot run, say why in the PR.

@@ -79,23 +79,23 @@ When the host supports parallel reviewer specialists and the scope is large or t
 With `--cross-model`, also run one finder on a different model family through its headless CLI, because same-family finders share blind spots. Start it in the background before the lens passes. It takes about two minutes.
 
 - From a Claude host: `codex exec -s read-only -C <repo> -o <file> "<prompt>"`.
-- From any other host: `claude -p "<prompt>"`.
+- From any other host: `claude -p --permission-mode plan "<prompt>"`.
 
-The prompt is this text, then the scope. Do not add the lens references or your own candidates. On the review bench, this prompt found defects that the lens passes missed, and the finder must stay independent.
+The prompt is this text, then the scope. Do not add the lens references or your own candidates. The finder must stay independent.
 
 ```text
 You review a change in a git repository. Read-only: do not edit files or call network services. Report only demonstrated defects with file, line, and a concrete failing input. For prose, a defect is a statement that contradicts the code, another rule in the repository, or its own evidence; cite both places. Maximum 5 findings, most severe first.
 ```
 
-Do not use `codex exec review` for this seat. It reports no defects on a diff that changes only docs or instructions, and prose drift is the largest class of review comments.
+Do not use `codex exec review` for this seat. It reports no defects on a diff that changes only docs or instructions.
 
-Its candidates join the pool and go through the same verification. Its severity labels are claims: on the bench, its one false finding carried its highest label. Mark a candidate that both families found independently as `found by both` in its evidence. That agreement raises confidence, but it never replaces verification. If the CLI is missing or fails, say so under Checks and Limits and continue without it.
+Its candidates join the pool and go through the same verification. Its severity labels are claims. Mark a candidate that both families found independently as `found by both` in its evidence. That agreement raises confidence, but it never replaces verification. If the CLI is missing or fails, say so under Checks and Limits and continue without it.
 
 ### Verify
 
 Every candidate goes through the protocol in [references/verification.md](references/verification.md) before it may be reported:
 
-1. An adversarial refutation attempt on the other model family: Codex from a Claude host, Claude Opus 5.5 from a Codex host. If that CLI fails, a fresh reviewer specialist runs it. Otherwise re-read the raw files in a separate pass whose only goal is to disprove the candidate.
+1. An adversarial refutation attempt by a fresh `reviewer` specialist that did not find the candidate. With `--cross-model`, the other model family runs it instead: Codex from a Claude host, a Claude model through `claude -p` from a Codex host. Without specialist support, re-read the raw files in a separate pass whose only goal is to disprove the candidate.
 2. Deterministic grounding where it is cheap: the repository's type check, lint, targeted tests, or an actual run of the claimed failing input.
 
 Verdicts are confirmed, plausible, or refuted. Drop refuted candidates. Report confirmed findings at or above the severity threshold. Report a plausible finding only at high or critical severity, labeled plausible with the missing evidence named.

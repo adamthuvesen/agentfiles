@@ -5,11 +5,11 @@ description: "Creates or maintains a repo's verify-<app> skill: one fast command
 
 # Verification
 
-Give a repository one fast command that proves a change works in the real app, or keep an existing one honest as the app changes. The fast lane proves the code is consistent. Verification proves the behavior: it starts the real artifact in a throwaway state, drives it the way a user does, and keeps evidence.
+Give a repository one fast command that proves a change works in the real app, or keep an existing one honest as the app changes. Fast checks prove the code is consistent. Verification proves the behavior: it starts the real artifact in a throwaway state, drives it the way a user does, and keeps evidence.
 
 Done means one of:
 
-- **Create:** the repo has a `verify-<app>` skill and helper per [references/helper.md](references/helper.md). `verify`, `verify all`, and `verify control` ran here, the control observed FAIL, `verify all` finished in under 60 seconds, and the evidence directory exists afterwards.
+- **Create:** the repo has a `verify-<app>` skill and helper per [references/helper.md](references/helper.md). `verify`, `verify all`, and `verify control` ran here, the control observed FAIL, `verify all` finished within its time budget, and the evidence directory exists afterwards.
 - **Maintain:** `clean` or `changed`. Every drive passed live, the control observed FAIL, `verify list` matches the app's entry points, and the time budget holds. Or `blocked`, naming exactly what stopped the pass.
 
 ## Route
@@ -30,7 +30,7 @@ Verification earns its place like tests do. Scale the drives to what users touch
 - An app with several surfaces: one drive per surface or core flow, usually 4 to 8.
 - Never one drive per function. A drive proves a user-visible outcome; unit tests cover the rest.
 
-`verify all` must finish in under 60 seconds on an idle machine, and shorter is better. When it does not fit, make drives cheaper (smaller fixtures, one browser for all pages, a tiny model config). Do not drop the drive or raise the budget.
+The default time budget for `verify all` is 60 seconds on an idle machine, and shorter is better. A repository can state a larger budget in its `verify-<app>` skill, with the reason. A one-time build can run before the timed run, outside the budget. When the drives do not fit, make them cheaper (smaller fixtures, one browser for all pages, a tiny model config). Do not drop a drive to fit the budget.
 
 ## Create
 
@@ -64,7 +64,7 @@ Report one verdict:
 ## NEVER
 
 - Never drive a target that is not local and disposable: remote hosts, shared staging, production databases, a dbt target other than dev, the user's real HOME or browser profile. A temp HOME does not isolate machine-global state (launchd, system preferences, keychain, package managers, cron). A target with such effects needs its own off switch, checked before every drive, and a tripwire that proves it held.
-- Never spend money or write to production from a drive. Paid runs stay behind the repo's `--approved` gate and outside `verify`.
+- Never spend money or write to production from a drive. Paid runs stay outside `verify` and need the user's approval.
 - Never report a pass without a control. `verify control` re-drives one check against a deliberately wrong expectation and must observe FAIL. Mutate the assertion (expected text, exit code, row count), never the environment: a stopped server proves nothing about the drive. Store the expected failure detail as a constant and pass control only when that single failure appears. Any other failure, such as a crash, a tripwire hit, or a timeout, fails the control.
 - Never launder a flake. A failed drive is FAIL. A pass on a retry is reported as `flaky`, never `pass`.
 - Never drive an instance this run did not start. Stop only what the run started, by process group or PID, never by process name.

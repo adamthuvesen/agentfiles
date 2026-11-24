@@ -25,11 +25,9 @@ Source:
 Improved prompt:
 ```markdown
 Give me ideas for a side project.
-
-About me: <skills, interests, time available>
 ```
 
-Not added: an idea count, categories, a "simplest v1" for each idea. A vague prompt gets a placeholder for the context it is missing, not a spec.
+Not added: an idea count, categories, a "simplest v1" for each idea, or a placeholder for skills and interests. The source never mentions them. A vague prompt that already says what the user means gets no spec.
 
 ## 3. Messy dictation
 
