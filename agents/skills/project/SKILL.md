@@ -1,6 +1,6 @@
 ---
 name: project
-description: "Runs a multi-session project: an orchestrator hands work to worker sessions and keeps instructions and memory. Use to start or resume one. Not Linear projects."
+description: "Runs a multi-session project: an orchestrator hands tasks to worker sessions, keeps memory, and can track tasks in Linear. Use to start or resume one."
 ---
 
 # Project
@@ -15,7 +15,7 @@ The project folder is `$AGENT_PROJECTS_HOME/<project>/`, else `~/.agent-projects
 
 ```
 <project>/
-  project.md             goal and repositories
+  project.md             goal, repositories, and the Linear team or project if used
   instructions.md        standing rules for every task in this project
   memory/<subject>.md    one file per subject
   tasks/<nn>-<slug>.md   one file per task, from references/task-file.md
@@ -61,7 +61,7 @@ Run this at the start of every orchestrator session and whenever the user asks f
 
 1. Cut the work into tasks that each end in one PR or one answer. Run independent tasks in parallel. When two tasks edit the same files, list the first in the second's `after:` and start the second once the first is in `review` or `done`. While the first one's work has not merged, start the second from the first one's branch.
 2. Number a task one higher than the highest number in `tasks/`, with two digits, and never reuse a number. Write `tasks/<nn>-<slug>.md` from [references/task-file.md](references/task-file.md), with status `queued`.
-3. Fill the brief so it stands alone, because the worker has none of your context: the repository, goal, done-when, scope, what you already know or ruled out, the project's instructions, and the memory that bears on the task, copied in.
+3. Fill the brief so it stands alone, because the worker has none of your context: the repository, goal, done-when, scope, what you already know or ruled out, the project's instructions, the memory that bears on the task, and its Linear issue if it has one, copied in.
 4. Set `status: running`, then start a worker session in the task's repository with the host's start-session capability. In the Claude desktop app, that is the start-session tool, which shows the worker as a linked session that reports back. Send the Message to the worker section of the task file as its first message.
 5. When the host cannot start a session, or the start fails, say why, such as a repository the host has never opened. Give the user the message and the repository to paste into a new session there, and ask for the worker's final report back. The task stays `running`, because the user's session is its worker.
 
@@ -78,6 +78,14 @@ Run this when a worker reports back.
 3. Write the report under the task's Result, fill `pr:`, and set the status: `blocked` for a blocked outcome, `review` for work that has not reached the default branch, `done` for an answer or merged work. A `review` task becomes `done` when its work merges, which Resume notices.
 4. A `blocked` task asks a question. Answer it from `instructions.md` and memory when they settle it. Otherwise ask the user once, with options and a recommendation. Send the answer to the worker session when the host can reach it, and set the task back to `running`. Otherwise add the answer to the brief's Context and start a new worker.
 5. Start each `queued` task whose `after:` tasks are now in `review` or `done`.
+
+### Linear
+
+Track tasks as Linear issues only when the user asks, and record the team or Linear project in `project.md`. Then the orchestrator owns each task's issue, the same way it owns the folder. Workers never touch Linear, because the issue id in their PR body links the PR.
+
+- **Hand out:** use the issue the user names, or one in the recorded team or project that already covers the task. Otherwise create one, written for a person. Work the user hands over as issues becomes one task per issue. Put the id in the task's `issue:` and in the brief.
+- **Move it with the task:** `running` to In Progress, `review` to In Review, `done` to Done with one comment holding the PR link or the answer, and `dropped` to Canceled. Use the team's names for these states. Read the issue first, because Linear moves it on its own when a linked PR opens or merges.
+- **Resume:** a person's change wins. An issue they closed or canceled makes the task `done` or `dropped`.
 
 ### Remember
 
