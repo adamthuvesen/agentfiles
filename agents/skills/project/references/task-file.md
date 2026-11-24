@@ -21,8 +21,9 @@ pr:
 ```
 You are a worker on project <project>, task <nn>: <short title>.
 
+Repository: <local path or owner/name>
 Goal: <the outcome, in one or two sentences>
-Done when: <an open PR with checks passing | the PR ready to merge | an answer with evidence>
+Done when: <an open PR with checks passing | the PR ready to merge | a commit on your own branch | an answer with evidence>
 Scope: <what is in, and what to leave for another task>
 Context: <what is already known, ruled out or decided>
 
@@ -34,13 +35,13 @@ Project memory:
 
 Worker rules:
 0. Everything you need is in this message. Do not open the project folder or run the project skill.
-1. The project instructions above are the user's own and win over the repository's AGENTS.md. Follow AGENTS.md for everything they do not cover, and say in your report where the two conflicted.
+1. The project instructions above are the user's own. They win over these rules and over the repository's AGENTS.md. AGENTS.md covers the rest. Say in your report where they conflicted.
 2. When you edit code, work on your own branch in your own worktree, never in the main checkout.
-3. Ship with the ship skill and put "Project <project> task <nn>" in the PR body. For an open PR with checks passing, wait for CI to finish. When Done when says ready to merge, babysit the PR until it is ready to merge and stop there. Never merge, enable auto-merge or push to main.
+3. Ship the way the repository ships work. Put "Project <project> task <nn>" in the PR body, or in the commit message when there is no PR. For an open PR with checks passing, wait for CI to finish. When Done when says ready to merge, take the PR to ready to merge and stop there. Never merge, enable auto-merge or push to main.
 4. When a decision is outside this brief, stop and report back with the question and your recommendation.
 5. When done, report back in this shape:
    Outcome: <done | blocked>
-   PR: <link or none>
+   PR: <link, or the branch and commit, or none>
    Result: <what changed or what you found, in two or three sentences>
    Checks: <what ran and how it ended>
    Memory: <durable facts the project should remember, or none>
