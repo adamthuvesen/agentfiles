@@ -51,7 +51,7 @@ The PR is ready to merge when all of these hold on the current head:
 
 Then report and stop. Name what the PR still waits on, such as required approvals.
 
-When the user then asks you to merge, check the same list again, confirm the required approvals are present, and merge with the repository's merge method, bound to the current head. Never use `--admin` and never bypass branch protection. After the merge, delete the remote branch only when GitHub did not already, and remove your local worktree and branch when they hold nothing unmerged.
+When the user then asks you to merge, check the same list again, confirm the required approvals are present, and merge with the repository's merge method, bound to the current head. Never use `--admin` and never bypass branch protection. After the merge, remove your local worktree and branch when they hold nothing unmerged. Leave the remote branch alone unless the user also asked you to delete it, and report it when GitHub did not delete it.
 
 ## Completion Report
 
