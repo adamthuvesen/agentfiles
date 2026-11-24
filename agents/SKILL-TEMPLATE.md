@@ -36,7 +36,7 @@ The description is a **context pointer**: its wording, not the body's quality, d
 
 ## Where Skills Live
 
-**Global skills** are canonical in dotfiles `agents/skills/` and distributed by `./install.sh`, which installs every tracked `agents/skills/<name>/SKILL.md` directory. A new skill directory reaches the tools after `git add` and the next installer run. An untracked directory stays local. `npx skills update -g` is a no-op for local-directory sources.
+**Global skills** live in `agents/skills/` and install with `npx skills add <owner>/<repo> -g`. `npx skills update -g` pulls new versions.
 
 **Per-repo skills** follow agents.md plus the Agent Skills standard:
 

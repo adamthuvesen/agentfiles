@@ -1,6 +1,6 @@
 interface:
   display_name: "Ship"
-  short_description: "Ship a PR or an explicitly requested direct main push"
-  default_prompt: "Use $ship to ship the intended changes by PR unless I explicitly say to push main directly; babysit owns a PR through merge and cleanup."
+  short_description: "Ship changes as a PR, and babysit it to ready to merge"
+  default_prompt: "Use $ship to ship the intended changes as a PR; babysit takes it to ready to merge, and merging waits for my go."
 policy:
   allow_implicit_invocation: false

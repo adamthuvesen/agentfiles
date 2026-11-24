@@ -384,7 +384,7 @@ def evaluate(snapshot: Snapshot, state: WatchState) -> tuple[list[str], WatchSta
     if report_green:
         threads = snapshot.unresolved_threads
         lines.append(
-            f"Checks green on {short}. Apply the merge gate: {threads} unresolved review thread{'s' if threads != 1 else ''}."
+            f"Checks green on {short}. Check Ready to Merge: {threads} unresolved review thread{'s' if threads != 1 else ''}."
         )
     lines.append(snapshot.url)
 

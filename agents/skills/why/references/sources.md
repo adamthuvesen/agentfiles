@@ -12,7 +12,7 @@ Map each available service to one category by its primary evidence. When one ser
 | Team chat | Slack | Decisions made in real time that never reached a doc |
 | Telemetry and errors | Datadog (metrics, monitors, incidents, error tracking, logs) | The runtime signal or exception that motivated defensive code |
 | Product data | Your data warehouse, Hex, Confidence | Usage, experiments, and where a number came from |
-| Memory and notes | Engram, Trace | Earlier decisions and corrections from agent sessions and personal notes |
+| Memory and notes | The client's memory, notes tools | Earlier decisions and corrections from agent sessions and personal notes |
 
 ## Source control
 
@@ -51,7 +51,7 @@ Map each available service to one category by its primary evidence. When one ser
 - Flag-gated code: look up the flag or experiment in Confidence for its exposure, its decision, and its dates. Look for Hex notebooks that analyzed it before the change.
 - A window older than the table's retention is a gap, not a null result.
 
-## Memory and notes (Engram, Trace)
+## Memory and notes
 
 - Recall with the feature, the file, and the decision as queries, scoped to the repository's project.
 - Memory cards are claims written by earlier agents. Cite them as Supported at most, and confirm them against a primary source when the answer depends on them.

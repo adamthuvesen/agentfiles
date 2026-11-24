@@ -11,7 +11,7 @@ const PR_JSON = JSON.stringify({
   isDraft: false,
   mergeable: 'MERGEABLE',
   reviewDecision: 'CHANGES_REQUESTED',
-  headRefName: 'adam/feat-pr-cockpit',
+  headRefName: 'feat/pr-cockpit',
   statusCheckRollup: [
     { __typename: 'CheckRun', name: 'lint', status: 'COMPLETED', conclusion: 'FAILURE' },
     { __typename: 'CheckRun', name: 'test', status: 'IN_PROGRESS', conclusion: '' },
