@@ -43,10 +43,8 @@ When you ask it to ship, it pushes its branch and opens a PR. When you ask it to
 | `why` | Find why code or a decision is the way it is. |
 | `correct` | Make a repeated agent mistake impossible through types, lint, hooks, or tests. |
 | `domain-modeling` | Settle a repo's domain terms in a glossary and record decisions as ADRs. |
-| `grill` | Get interviewed in rounds until a product or design decision is settled. |
 | `show-me` | Understand the current topic through diagrams, code sketches, and small HTML pages. |
 | `writing` | Draft or revise prose for docs, PRs, and chat. |
-| `glowup` | Rewrite a prompt the way an expert would. |
 
 ## Install
 
