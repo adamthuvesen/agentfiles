@@ -30,4 +30,4 @@ Preserve the rationale for decisions that are hard to reverse, surprising withou
 
 ## Handoff
 
-Use grill when the user asks for an interview. Use writing for the resulting docs.
+Use writing for the resulting docs.
