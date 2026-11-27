@@ -31,7 +31,7 @@ When you ask it to ship, it pushes its branch and opens a PR. When you ask it to
 | Skill | Use it to |
 |---|---|
 | `commit` | Make atomic conventional commits from an explicit set of changes. |
-| `ship` | Commit, push, and open a PR. Babysit mode takes the PR to ready to merge: green CI and every comment handled. It merges only when you ask. |
+| `shipit` | Commit, push, and open a PR. Babysit mode takes the PR to ready to merge: green CI and every comment handled. It merges only when you ask. |
 | `ticket` | Take a Linear issue from read or create through plan and a ready-to-merge PR. It merges and closes the issue when you ask. |
 | `project` | Run a project across sessions: an orchestrator hands tasks to worker sessions and keeps shared instructions and memory. |
 | `review` | Review a diff, branch, or PR for demonstrated defects. |
