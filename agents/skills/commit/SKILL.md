@@ -1,6 +1,6 @@
 ---
 name: commit
-description: "Commits an explicit set of local changes in atomic conventional commits and never pushes. Push or PR: ship."
+description: "Commits an explicit set of local changes in atomic conventional commits and never pushes. Push or PR: shipit."
 ---
 
 # Commit
@@ -13,7 +13,7 @@ Done means the intended changes are committed, hooks ran, no unrelated file was 
 
 - Do not commit changes that aren't yours or aren't in scope. An explicit commit request needs no confirmation. Your own completed work is committable per AGENTS.md (Committing). A skill routing here on its own authorizes neither.
 - Do not push, fetch, or pull.
-- Do not switch or create a branch. "Commit" means the current branch. When it is `main` or another protected branch, commit there, then suggest a feature branch, or `ship`, which moves the commits to one.
+- Do not switch or create a branch. "Commit" means the current branch. When it is `main` or another protected branch, commit there, then suggest a feature branch, or `shipit`, which moves the commits to one.
 - Do not blanket-stage with `git add .` or `git add -A`.
 - Do not stage secrets, credentials, environment files, large binaries, or an unexplained untracked tree.
 - Do not skip hooks, or add AI attribution unless the repository asks for it.

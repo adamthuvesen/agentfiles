@@ -1,6 +1,0 @@
-interface:
-  display_name: "Ship"
-  short_description: "Ship changes as a PR, and babysit it to ready to merge"
-  default_prompt: "Use $ship to ship the intended changes as a PR; babysit takes it to ready to merge, and merging waits for my go."
-policy:
-  allow_implicit_invocation: false

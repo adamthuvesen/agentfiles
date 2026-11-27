@@ -108,7 +108,7 @@ Asking is the last step, not the first. Finish the authorized work so the user a
 - Add AI attribution to commits unless the repository asks for it.
 - Kill processes by name pattern (`pkill`, `killall`). Kill only a PID you started or the owner of your port.
 
-**Committing:** commit on your feature branch as work lands. If your commits end up on local `main`, `ship` moves them to a branch before it pushes. Stage explicit paths, never `git add .`. Leave the tree dirty when the changes are not yours. Report each commit's subject.
+**Committing:** commit on your feature branch as work lands. If your commits end up on local `main`, `shipit` moves them to a branch before it pushes. Stage explicit paths, never `git add .`. Leave the tree dirty when the changes are not yours. Report each commit's subject.
 
 **Git workflow:** start each change on a feature branch from fresh `origin/main`, named by the repository's branch rule, else `<type>/<short-description>`. Keep each commit to one logical change, in the repository's message format. Squashing or reordering your own unpushed commits is fine. Do work that needs isolation in a `git worktree` outside the checkout, and remove it when its PR merges.
 

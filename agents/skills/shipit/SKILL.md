@@ -1,5 +1,5 @@
 ---
-name: ship
+name: shipit
 description: "Commits, pushes a feature branch and opens a PR. Babysit takes the PR to ready to merge: green CI and every comment handled. Commit only: commit."
 ---
 
